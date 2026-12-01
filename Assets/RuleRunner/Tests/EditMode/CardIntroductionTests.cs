@@ -18,7 +18,7 @@ namespace RuleRunner.Tests
         [TestCase(Condition.Ground, "1-1")]
         [TestCase(Condition.Spike, "1-1")]
         [TestCase(Condition.Wall, "1-1")]
-        [TestCase(Condition.Ground2, "1-2")]
+        [TestCase(Condition.Ground2, "1-3")]
         public void ConditionFirstAppears(Condition c, string level) =>
             Assert.AreEqual(level, FirstLevelWith(l => l.Conditions.Contains(c)));
 
@@ -36,11 +36,20 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void Chapter1TeachesInEveryLevelUntilItIsCleared()
+        public void Chapter1TeachesEachNewThingUntilItIsCleared()
         {
+            // Six levels: low walls (1-1), Ground 2 ahead (1-3) and the Energy orb (1-4) arrive with intro cards that
+            // open until the level is cleared; the levels in between bring nothing new and open straight into play.
             var chapter = LevelDatabase.All.Where(l => l.Chapter == 1).ToList();
-            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-3" }, chapter.Select(l => l.Id).ToArray());
-            Assert.IsTrue(chapter.All(l => l.HasIntro && l.IntroUntilCleared && l.Guide.NewItems.Count > 0));
+            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-3", "1-4", "1-5", "1-6" }, chapter.Select(l => l.Id).ToArray());
+            var teaching = new[] { "1-1", "1-3", "1-4" };
+            foreach (var l in chapter)
+            {
+                bool teaches = teaching.Contains(l.Id);
+                Assert.AreEqual(teaches, l.HasIntro, l.Id);
+                if (teaches) Assert.IsTrue(l.IntroUntilCleared && l.Guide.NewItems.Count > 0, l.Id);
+            }
+            Assert.AreEqual("1-4", LevelDatabase.All.First(l => l.Map.Contains(Vocabulary.Orb)).Id, "the orb arrives with its intro card");
         }
 
         [Test]

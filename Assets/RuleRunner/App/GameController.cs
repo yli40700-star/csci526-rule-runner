@@ -281,7 +281,7 @@ namespace RuleRunner.App
             bool demo = level.DemoFirst && rules.Count > 0 && rules.SequenceEqual(level.StartCards);
             tutorial.LevelLoaded(level, demo);
             // A tutorial level shows an intro card only when it brings something new (Big Jump, card order, Energy);
-            // chapter levels that teach something (all of chapter 1, and 2-2) show it until the level is cleared.
+            // chapter levels that teach something (1-1, 1-3, 1-4 and 2-2) show it until the level is cleared.
             bool showIntro = level.IntroUntilCleared ? !IsCleared(level.Id) : Saved.GetInt(IntroKey(level), 0) == 0;
             if (level.HasIntro && showIntro) ShowIntro();
             introRibbon = null;

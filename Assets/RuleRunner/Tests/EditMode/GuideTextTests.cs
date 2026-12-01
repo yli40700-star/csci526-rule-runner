@@ -32,11 +32,18 @@ namespace RuleRunner.Tests
             Assert.IsNotEmpty(GuideText.DeathLine(level, level.PreviousSolution, result, 0));
         }
 
-        [Test]
-        public void PreviousSolutionLineIsUsedOnLevel1_3()
+        [TestCase("1-1")]
+        [TestCase("1-2")]
+        [TestCase("1-3")]
+        [TestCase("1-4")]
+        [TestCase("1-5")]
+        [TestCase("1-6")]
+        public void PreviousSolutionLineIsUsedInChapter1(string id)
         {
-            var level = LevelDatabase.Get("1-3");
+            // Every chapter 1 level answers the cards that cleared the level before it with its own line.
+            var level = LevelDatabase.Get(id);
             var result = Simulator.Run(level, level.PreviousSolution);
+            Assert.IsNotEmpty(level.Guide.PreviousLine, id);
             Assert.AreEqual(level.Guide.PreviousLine, GuideText.DeathLine(level, level.PreviousSolution, result, 0));
         }
 
@@ -62,7 +69,7 @@ namespace RuleRunner.Tests
         [Test]
         public void LinesRotateWithFailCount()
         {
-            var level = LevelDatabase.Get("1-3");
+            var level = LevelDatabase.Get("1-4");
             var rules = Rule.ParseList(new[] { "IF NOT ground THEN jump" });
             var result = Simulator.Run(level, rules);
             Assert.AreEqual(Outcome.Spike, result.Outcome);

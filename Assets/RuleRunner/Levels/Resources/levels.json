@@ -221,11 +221,11 @@
       "title": "Hurdles",
       "hint": "Low walls stand in the way.",
       "introUntilCleared": true,
-      "map": "ggwgwggwggf",
+      "map": "ggwgwggppggssgf",
       "start": 0,
       "dir": 1,
-      "qi": 4,
-      "slots": 1,
+      "qi": 9,
+      "slots": 2,
       "conditions": [
         "ground",
         "pit",
@@ -237,17 +237,26 @@
         "bigjump"
       ],
       "solution": [
-        "IF wall THEN jump"
+        "IF wall THEN jump",
+        "IF NOT ground THEN bigjump"
       ],
       "solutionQiLeft": 1,
       "previousSolution": [
+        "IF spike THEN jump",
         "IF NOT ground THEN bigjump"
       ],
       "previousExpected": "timeout",
       "hints": [
         "Watch the runner at the first wall.",
-        "A Big Jump from there lands on the next wall.",
-        "IF Wall ahead THEN Jump."
+        "A Big Jump from there lands on the next wall. The gap and the spikes are two tiles wide.",
+        "IF Wall ahead THEN Jump first, then IF NOT Ground ahead THEN Big Jump."
+      ],
+      "deathPit": [
+        "That gap is two tiles wide.",
+        "A Jump lands two tiles on. Count the tiles in that gap."
+      ],
+      "deathSpike": [
+        "Two spikes in a row. A Jump comes down on the second one."
       ],
       "deathTimeout": [
         "Walls don't move. Something has to go over them.",
@@ -285,13 +294,62 @@
     {
       "id": "1-2",
       "chapter": 1,
+      "title": "Behind the Wall",
+      "hint": "What waits behind each wall?",
+      "noIntro": true,
+      "map": "ggwpggsggpgwpgf",
+      "start": 0,
+      "dir": 1,
+      "qi": 9,
+      "slots": 2,
+      "conditions": [
+        "ground",
+        "pit",
+        "spike",
+        "wall"
+      ],
+      "actions": [
+        "jump",
+        "bigjump"
+      ],
+      "solution": [
+        "IF wall THEN bigjump",
+        "IF NOT ground THEN jump"
+      ],
+      "solutionQiLeft": 1,
+      "previousSolution": [
+        "IF wall THEN jump",
+        "IF NOT ground THEN bigjump"
+      ],
+      "previousExpected": "pit",
+      "hints": [
+        "Watch where the Jump over the first wall comes down.",
+        "Both walls have a pit right behind them. The spike and the other pit need only a Jump.",
+        "IF Wall ahead THEN Big Jump first, then IF NOT Ground ahead THEN Jump."
+      ],
+      "deathPit": [
+        "Something waits behind that wall.",
+        "A Jump lands two tiles on. What is two tiles past each wall?"
+      ],
+      "deathSpike": [
+        "The spike needs a jump too."
+      ],
+      "deathTimeout": [
+        "Walls don't move. Something has to go over them."
+      ],
+      "qiLine": "Out of Energy. A Big Jump costs 3: which dangers really need one?",
+      "previousLine": "Your 1-1 cards Jump this wall and land in the pit behind it."
+    },
+    {
+      "id": "1-3",
+      "chapter": 1,
       "title": "Mind the Gap",
       "hint": "Every gap says Pit ahead. Look one tile further.",
       "introUntilCleared": true,
-      "map": "gpgppgpgf",
+      "map": "gpgppgwgwpgpf",
       "start": 0,
       "dir": 1,
-      "qi": 6,
+      "qi": 10,
       "slots": 2,
       "conditions": [
         "ground",
@@ -310,12 +368,13 @@
       ],
       "solutionQiLeft": 1,
       "previousSolution": [
-        "IF wall THEN jump"
+        "IF wall THEN bigjump",
+        "IF NOT ground THEN jump"
       ],
       "previousExpected": "pit",
       "hints": [
         "Pit ahead is true at every gap. What changes one tile further on?",
-        "Ground 2 ahead looks exactly where a Jump would land.",
+        "Ground 2 ahead looks exactly where a Jump would land, past a gap or past a wall.",
         "IF NOT Ground 2 ahead THEN Big Jump, then IF NOT Ground ahead THEN Jump."
       ],
       "deathPit": [
@@ -323,7 +382,7 @@
         "A Jump falls short of a wide gap. A Big Jump can overshoot a narrow one."
       ],
       "qiLine": "Out of Energy. Which gaps needed the expensive jump?",
-      "previousLine": "Your 1-1 card only looks for walls.",
+      "previousLine": "Your 1-2 cards Jump this gap. It is two tiles wide.",
       "newItems": [
         {
           "title": "NEW CARD: GROUND 2 AHEAD",
@@ -340,7 +399,7 @@
       ]
     },
     {
-      "id": "1-3",
+      "id": "1-4",
       "chapter": 1,
       "title": "Pit Stop",
       "hint": "Energy is tight on this run.",
@@ -387,7 +446,7 @@
         "Stuck at the wall. It needs a card too."
       ],
       "qiLine": "Out of Energy. Did you pick up the orb? Did every danger need a Big Jump?",
-      "previousLine": "Your 1-2 cards take off a step early here. Watch where they come down.",
+      "previousLine": "Your 1-3 cards take off a step early here. Watch where they come down.",
       "newItems": [
         {
           "title": "ENERGY ORB",
@@ -400,6 +459,108 @@
           "steps": 5
         }
       ]
+    },
+    {
+      "id": "1-5",
+      "chapter": 1,
+      "title": "Odd One Out",
+      "hint": "Three kinds of danger, only two cards.",
+      "noIntro": true,
+      "map": "ggpgwsgogpggssf",
+      "start": 0,
+      "dir": 1,
+      "qi": 7,
+      "slots": 2,
+      "conditions": [
+        "ground",
+        "pit",
+        "spike",
+        "wall",
+        "ground2"
+      ],
+      "actions": [
+        "jump",
+        "bigjump"
+      ],
+      "solution": [
+        "IF pit THEN jump",
+        "IF NOT ground THEN bigjump"
+      ],
+      "solutionQiLeft": 1,
+      "previousSolution": [
+        "IF spike THEN bigjump",
+        "IF NOT ground THEN jump"
+      ],
+      "previousExpected": "spike",
+      "hints": [
+        "Count the kinds of danger, then count your cards.",
+        "The wall and the spikes all need a Big Jump. Only the pits need a small one.",
+        "IF Pit ahead THEN Jump first, then IF NOT Ground ahead THEN Big Jump."
+      ],
+      "deathPit": [
+        "The pits need a card too.",
+        "Every pit here is one tile wide: a Jump is enough."
+      ],
+      "deathSpike": [
+        "Something waits behind the wall.",
+        "Two spikes in a row need the Big Jump."
+      ],
+      "deathTimeout": [
+        "Stuck at the wall. It needs a card too."
+      ],
+      "qiLine": "Out of Energy. Did every danger need a Big Jump? Did you get the orb?",
+      "previousLine": "Your 1-4 cards Jump this wall and land on the spike behind it."
+    },
+    {
+      "id": "1-6",
+      "chapter": 1,
+      "title": "Look Before You Leap",
+      "hint": "Narrow gaps and wide ones, with a run-up to each.",
+      "noIntro": true,
+      "map": "ggppgosggwpgopggssf",
+      "start": 0,
+      "dir": 1,
+      "qi": 8,
+      "slots": 2,
+      "conditions": [
+        "ground",
+        "pit",
+        "spike",
+        "wall",
+        "ground2"
+      ],
+      "actions": [
+        "jump",
+        "bigjump"
+      ],
+      "solution": [
+        "IF ground2 THEN jump",
+        "IF NOT ground THEN bigjump"
+      ],
+      "solutionQiLeft": 1,
+      "previousSolution": [
+        "IF pit THEN jump",
+        "IF NOT ground THEN bigjump"
+      ],
+      "previousExpected": "pit",
+      "hints": [
+        "Pits and spikes come one and two tiles wide here, and the runner walks up to each one.",
+        "NOT Ground 2 ahead fires a tile early. Without NOT, Ground 2 ahead says a Jump would land on ground.",
+        "IF Ground 2 ahead THEN Jump first, then IF NOT Ground ahead THEN Big Jump."
+      ],
+      "deathPit": [
+        "The first gap is two tiles wide.",
+        "That jump took off before the edge. Watch which tile it left from."
+      ],
+      "deathSpike": [
+        "Spikes come one and two in a row here.",
+        "Count the spikes before you pick the jump."
+      ],
+      "deathTimeout": [
+        "Stuck at the wall. It needs a card too."
+      ],
+      "qiLine": "Out of Energy. Save the Big Jumps for the wide dangers, and walk onto the orbs.",
+      "previousLine": "Your 1-5 cards Jump every pit, and the first gap here is two tiles wide."
     },
     {
       "id": "2-0",
