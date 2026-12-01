@@ -459,10 +459,8 @@
         "ground2"
       ],
       "actions": [
-        "walk",
         "jump",
-        "bigjump",
-        "turn"
+        "bigjump"
       ],
       "allowAnd": true,
       "solution": [

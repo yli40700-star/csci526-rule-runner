@@ -49,11 +49,11 @@ namespace RuleRunner.Tests
         [Test]
         public void AndCardsJoinThePoolOnlyWhenAllowed()
         {
-            // 2-1: 5 conditions x {IF, IF NOT} x 4 actions = 40 single cards;
-            // 10 pairs of different conditions x 4 NOT combinations x 4 actions = 160 AND cards.
+            // 2-1: 5 conditions x {IF, IF NOT} x 2 actions (Jump, Big Jump) = 20 single cards;
+            // 10 pairs of different conditions x 4 NOT combinations x 2 actions = 80 AND cards.
             var level = LevelDatabase.Get("2-1");
-            Assert.AreEqual(200, LevelAnalyzer.CardPool(level).Count);
-            Assert.AreEqual(40, LevelAnalyzer.CardPool(level, includeAnd: false).Count);
+            Assert.AreEqual(100, LevelAnalyzer.CardPool(level).Count);
+            Assert.AreEqual(20, LevelAnalyzer.CardPool(level, includeAnd: false).Count);
             Assert.AreEqual(20, LevelAnalyzer.CardPool(LevelDatabase.Get("1-2")).Count, "no AND before chapter 2");
         }
 
@@ -77,12 +77,12 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void Level2_1_KeepsTwoSlotsBecauseAThirdWouldReplaceAnd()
+        public void Level2_1_NeedsAndEvenWithAThirdSlot()
         {
+            // 2-1 no longer offers Walk or Turn (Turn is introduced in 2-2), so no third card can stand in for AND.
             var level = LevelDatabase.Get("2-1");
             Assert.AreEqual(2, level.Slots);
-            Assert.Greater(LevelAnalyzer.Analyze(level, slots: 3, includeAnd: false).WinningCombinations, 0,
-                "with a third slot a Walk card stands in for AND, which is why 2-1 has two");
+            Assert.AreEqual(0, LevelAnalyzer.Analyze(level, slots: 3, includeAnd: false).WinningCombinations);
         }
     }
 }

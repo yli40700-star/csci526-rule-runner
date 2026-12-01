@@ -24,8 +24,8 @@ namespace RuleRunner.Tests
 
         [TestCase(ActionType.Jump, "1-1")]
         [TestCase(ActionType.BigJump, "1-1")]
-        [TestCase(ActionType.Turn, "2-1")]
-        [TestCase(ActionType.Walk, "2-1")]
+        [TestCase(ActionType.Turn, "2-2")]   // with its intro card; 2-1 no longer offers it
+        [TestCase(ActionType.Walk, "2-2")]
         public void ActionFirstAppears(ActionType a, string level) =>
             Assert.AreEqual(level, FirstLevelWith(l => l.Actions.Contains(a)));
 

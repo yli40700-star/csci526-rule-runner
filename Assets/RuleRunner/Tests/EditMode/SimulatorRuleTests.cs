@@ -45,18 +45,20 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void WalkingIntoWallStaysPutUntilTimeout()
+        public void WalkingIntoWallStaysPutAndStopsEarly()
         {
+            // Still a Timeout (it can never get past), but the run stops as soon as it is stuck.
             var r = Run("ggw", 0);
             Assert.AreEqual(Outcome.Timeout, r.Outcome);
-            Assert.AreEqual(Vocabulary.MaxSteps, r.Steps);
+            Assert.AreEqual(LoopKind.Stuck, r.Loop);
+            Assert.Less(r.Steps, Vocabulary.MaxSteps);
         }
 
         [Test]
         public void OutsideMapIsHighWall()
         {
             var r = Simulator.Run("gg", 1, 1, 0, null, maxSteps: 3);
-            Assert.AreEqual(1, r.Frames[2].X);
+            Assert.AreEqual(1, r.Frames[r.Frames.Count - 1].X);
             Assert.AreEqual(Outcome.Timeout, r.Outcome);
         }
 
@@ -223,6 +225,58 @@ namespace RuleRunner.Tests
         public void AndCardParseRejectsBrokenText(string text)
         {
             Assert.Throws<System.FormatException>(() => R(text));
+        }
+
+        // ---------- runs that would repeat forever stop early (still Timeout) ----------
+
+        [Test]
+        public void WalkingIntoALowWallStopsAtOnceAsStuck()
+        {
+            var r = Run("gwgf", 0);
+            Assert.AreEqual(Outcome.Timeout, r.Outcome);
+            Assert.AreEqual(LoopKind.Stuck, r.Loop);
+            Assert.AreEqual(1, r.StuckAt);
+            Assert.Less(r.Steps, 5);
+        }
+
+        [Test]
+        public void AJumpThatWouldLandOnAWallIsStuckAtThatWall()
+        {
+            // 1-1's trap: "IF ground THEN jump" from tile 0 aims at the wall on tile 2. Once the Energy is gone it walks
+            // into nothing, so the X goes on the wall it could not land on.
+            var r = Run("ggwgf", 3, "IF ground THEN jump");
+            Assert.AreEqual(Outcome.Timeout, r.Outcome);
+            Assert.AreEqual(LoopKind.Stuck, r.Loop);
+            Assert.AreEqual(2, r.StuckAt);
+        }
+
+        [Test]
+        public void TheMapEdgeIsAHighWallOffTheMap()
+        {
+            var r = Run("ggg", 0);
+            Assert.AreEqual(LoopKind.Stuck, r.Loop);
+            Assert.AreEqual(-1, r.StuckAt);
+        }
+
+        [Test]
+        public void TurningAtEveryWallEndsStuckOnceTheEnergyIsGone()
+        {
+            // Each Turn costs 1, so bouncing between the low wall and the edge never repeats a state until the
+            // Energy is spent (2-2's timeouts); then the Turn card cannot pay and the runner is stuck at a wall.
+            var r = Run("gggwgf", 5, "IF wall THEN turn");
+            Assert.AreEqual(Outcome.Timeout, r.Outcome);
+            Assert.AreEqual(LoopKind.Stuck, r.Loop);
+            Assert.IsTrue(r.RanOutOfQi);
+            Assert.AreEqual(0, r.QiLeft);
+        }
+
+        [Test]
+        public void WaitingForATrapIsNotALoop()
+        {
+            // Holding on a Wait card stays in place for a few steps, then walks on: no early stop.
+            var r = Run("gTgf", 1, "IF trap THEN wait");
+            Assert.AreEqual(Outcome.Win, r.Outcome);
+            Assert.AreEqual(LoopKind.None, r.Loop);
         }
     }
 }
