@@ -111,7 +111,7 @@ namespace RuleRunner.UI
                 ("Pit", Palette.PitHole, Vocabulary.Pit.ToString() + Vocabulary.Crumble),
                 ("Spike", Palette.Spike, Vocabulary.Spike.ToString()),
                 ("Low wall (jump over)", Palette.LowWall, Vocabulary.LowWall.ToString()),
-                ("High wall / edge", Palette.HighWall, ""),
+                ("High wall / edge (can't jump)", Palette.HighWall, ""),
                 ("Energy orb +2", Palette.Orb, Vocabulary.Orb.ToString()),
                 ("Finish", Palette.Finish, ""),
             };

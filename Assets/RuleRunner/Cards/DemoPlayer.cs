@@ -20,7 +20,7 @@ namespace RuleRunner.Cards
         DemoSpec spec;
         RunResult result;
         RectTransform board;
-        RectTransform runner, eye;
+        RectTransform runner, eye, facing;
         Text qiText, actionText;
         bool showEnergy = true;
         readonly List<Image> trapSpikes = new List<Image>();
@@ -73,6 +73,7 @@ namespace RuleRunner.Cards
             runner = UIKit.Shape(board, "Runner", UISprites.Rounded, Palette.Runner, Vector2.zero, new Vector2(cell * 0.62f, cell * 0.62f)).rectTransform;
             UIKit.Round(runner.GetComponent<Image>(), 4f);
             eye = UIKit.Shape(runner, "Eye", UISprites.Rounded, Palette.RunnerEye, Vector2.zero, new Vector2(cell * 0.12f, cell * 0.18f)).rectTransform;
+            facing = UIKit.Shape(runner, "Facing", UISprites.Triangle, Palette.Runner, Vector2.zero, new Vector2(cell * 0.24f, cell * 0.18f)).rectTransform;
 
             qiText = UIKit.Label(UIKit.Rect(board, "Qi", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-70, -18), new Vector2(-4, 0)),
                 "Text", "", 12, TextAnchor.MiddleRight, Theme.Qi, FontStyle.Bold);
@@ -80,8 +81,13 @@ namespace RuleRunner.Cards
                 "Text", "", 12, TextAnchor.MiddleCenter, Theme.Gold, FontStyle.Bold);
         }
 
-        void Block(int i, Color color, float height, float bottom) =>
-            UIKit.Shape(board, "Wall", UISprites.Rounded, color, new Vector2(X(i), bottom + height / 2f - cell * 0.25f), new Vector2(cell * 0.92f, height));
+        /// <summary>A high wall, with the same light top as on the map.</summary>
+        void Block(int i, Color color, float height, float bottom)
+        {
+            float top = bottom + height - cell * 0.25f;
+            UIKit.Shape(board, "Wall", UISprites.Rounded, color, new Vector2(X(i), top - height / 2f), new Vector2(cell * 0.92f, height));
+            UIKit.Shape(board, "WallTop", UISprites.Rounded, Palette.HighWallTop, new Vector2(X(i), top - cell * 0.06f), new Vector2(cell * 0.92f, cell * 0.12f));
+        }
 
         void Block(int i, Color color, float height) => Block(i, color, height, baseY);
 
@@ -106,6 +112,7 @@ namespace RuleRunner.Cards
                     break;
                 case Vocabulary.LowWall:
                     UIKit.Shape(board, "LowWall", UISprites.Rounded, Palette.LowWall, new Vector2(X(i), top + cell * 0.3f), new Vector2(cell * 0.8f, cell * 0.6f));
+                    UIKit.Shape(board, "LowWallTop", UISprites.Rounded, Palette.LowWallTop, new Vector2(X(i), top + cell * 0.55f), new Vector2(cell * 0.8f, cell * 0.1f));
                     break;
                 case Vocabulary.HighWall:
                     Block(i, Palette.HighWall, cell * 1.6f, top);
@@ -131,6 +138,9 @@ namespace RuleRunner.Cards
         {
             runner.anchoredPosition = new Vector2(x, ground + cell * 0.31f + lift);
             eye.anchoredPosition = new Vector2(cell * 0.14f * dir, cell * 0.06f);
+            // A small arrow in front of the runner points the way it faces (it flips on a Turn).
+            facing.anchoredPosition = new Vector2(cell * 0.43f * dir, 0f);
+            facing.localRotation = Quaternion.Euler(0f, 0f, -90f * dir);
         }
 
         void SetTraps(int t)
@@ -145,7 +155,7 @@ namespace RuleRunner.Cards
             {
                 foreach (var o in orbs.Values) o.enabled = true;
                 foreach (var c in cracks.Values) { c.enabled = true; c.color = Palette.Crumble; }
-                runner.GetComponent<Image>().color = Palette.Runner;
+                runner.GetComponent<Image>().color = facing.GetComponent<Image>().color = Palette.Runner;
                 Place(X(spec.Start), 0f, spec.Dir, FloorY(0));
                 SetTraps(0);
                 qiText.text = "Energy " + spec.Qi;
@@ -199,7 +209,7 @@ namespace RuleRunner.Cards
                         actionText.text = "+2 Energy";
                     }
                     if (f.Outcome != Outcome.Running && f.Outcome != Outcome.Win)
-                        runner.GetComponent<Image>().color = Palette.Dead;
+                        runner.GetComponent<Image>().color = facing.GetComponent<Image>().color = Palette.Dead;
                 }
                 yield return Wait(1.1f);
             }

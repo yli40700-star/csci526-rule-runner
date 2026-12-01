@@ -12,6 +12,9 @@ namespace RuleRunner.Core
     /// </summary>
     public static class Simulator
     {
+        /// <summary>No tile: x can be -1 (the left edge), so a blocked-at tile uses this instead.</summary>
+        const int NoTile = int.MinValue;
+
         public static RunResult Run(LevelDef level, IList<Rule> rules, bool recordFrames = true) =>
             Run(level.Map, level.Start, level.Dir, level.Qi, rules, recordFrames, Vocabulary.MaxSteps, level.Lower);
 
@@ -87,7 +90,7 @@ namespace RuleRunner.Core
                 // 2. Perform it.
                 var outcome = Outcome.Running;
                 bool blocked = false, orb = false, fell = false;
-                int blockedAt = -1;
+                int blockedAt = NoTile;
                 int from = x, crumbled = -1;
                 switch (action)
                 {
@@ -102,12 +105,12 @@ namespace RuleRunner.Core
                     case ActionType.BigJump:
                     {
                         int span = action == ActionType.Jump ? 2 : 3;
-                        int highWallAt = -1;
+                        int highWallAt = NoTile;
                         for (int k = 1; k < span; k++)
-                            if (highWallAt < 0 && Cell(cells, x + k * dir) == Vocabulary.HighWall) highWallAt = x + k * dir;
+                            if (highWallAt == NoTile && Cell(cells, x + k * dir) == Vocabulary.HighWall) highWallAt = x + k * dir;
                         int land = x + span * dir;
                         // Qi was already paid above, even if the jump is blocked.
-                        if (highWallAt >= 0) { blocked = true; blockedAt = highWallAt; }
+                        if (highWallAt != NoTile) { blocked = true; blockedAt = highWallAt; }
                         else if (Vocabulary.IsWall(Cell(cells, land))) { blocked = true; blockedAt = land; }
                         else x = land;
                         break;
@@ -171,7 +174,9 @@ namespace RuleRunner.Core
                     result.Loop = moved ? LoopKind.BackAndForth : LoopKind.Stuck;
                     if (!moved && blocked)
                     {
-                        result.StuckAt = blockedAt >= 0 && blockedAt < cells.Length ? blockedAt : -1;
+                        // -1 or the map's length when the wall is the map's edge (drawn just off the map).
+                        result.HasStuckTile = true;
+                        result.StuckAt = blockedAt;
                         result.StuckFloor = floor;
                     }
                     break;

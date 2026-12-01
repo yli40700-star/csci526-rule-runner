@@ -102,7 +102,9 @@ namespace RuleRunner.View
                             new Vector2(i - 0.3f + 0.3f * k, y), new Vector2(0.3f, 0.55f), 1);
                     break;
                 case Vocabulary.LowWall:
+                    // A short block with a light top edge: a hurdle a Jump clears (it is never a place to land).
                     Shapes.Create(root, "LowWall " + i, sq, Palette.LowWall, new Vector2(i, y), new Vector2(0.9f, LowWallHeight), 1);
+                    Shapes.Create(root, "LowWallTop " + i, sq, Palette.LowWallTop, new Vector2(i, y + LowWallHeight - 0.09f), new Vector2(0.9f, 0.09f), 2);
                     break;
                 case Vocabulary.HighWall:
                     DrawHighWall(i, y - slab, Mathf.Min(y + HighWallHeight, WallBand(floor).top));
@@ -159,8 +161,23 @@ namespace RuleRunner.View
             return pit;
         }
 
-        void DrawHighWall(int i, float bottom, float top) =>
+        /// <summary>
+        /// A high wall (and the map's edges): a tall dark block with brick lines and a light top, so it does not read as
+        /// empty background next to the short, plain low walls. Nothing jumps it.
+        /// </summary>
+        void DrawHighWall(int i, float bottom, float top)
+        {
+            const float course = 0.4f, line = 0.045f, cap = 0.1f;
             Shapes.Create(root, "HighWall " + i, Shapes.Square, Palette.HighWall, new Vector2(i, bottom), new Vector2(0.98f, top - bottom), 1);
+            int k = 0;
+            for (float y = bottom; y + course < top - cap; y += course, k++)
+            {
+                if (y > bottom) Shapes.Create(root, "Brick " + i, Shapes.Square, Palette.HighWallLine, new Vector2(i, y), new Vector2(0.98f, line), 2);
+                // Every other course has a joint in the middle, so the lines read as bricks.
+                if (k % 2 == 1) Shapes.Create(root, "Brick " + i, Shapes.Square, Palette.HighWallLine, new Vector2(i, y), new Vector2(line, course), 2);
+            }
+            Shapes.Create(root, "HighWallTop " + i, Shapes.Square, Palette.HighWallTop, new Vector2(i, top - cap), new Vector2(0.98f, cap), 2);
+        }
 
         /// <summary>Cracked ground: a sandy slab with dark cracks. On a one-row floor a pit waits underneath, hidden until it breaks.</summary>
         void DrawCrack(int i, int floor, float y, float slab, bool upper)

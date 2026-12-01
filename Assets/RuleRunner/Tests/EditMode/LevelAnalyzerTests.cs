@@ -59,8 +59,9 @@ namespace RuleRunner.Tests
 
         // Every condition and action except traps and Wait is offered; 2-2 and 2-3 are ~8M combinations each.
         [TestCase("2-1", 2)]
-        [TestCase("2-2", 22)]
-        [TestCase("2-3", 58)]
+        [TestCase("2-2", 116)]  // Turn only: no AND needed, so many decks win
+        [TestCase("2-3", 22)]
+        [TestCase("2-4", 58)]
         public void Chapter2WinningCombinationCounts(string id, int expected)
         {
             var report = LevelAnalyzer.Analyze(LevelDatabase.Get(id));
@@ -69,11 +70,23 @@ namespace RuleRunner.Tests
         }
 
         [TestCase("2-1")]
-        [TestCase("2-2")]
         [TestCase("2-3")]
+        [TestCase("2-4")]
         public void Chapter2NeedsAnd(string id)
         {
             Assert.AreEqual(0, LevelAnalyzer.Analyze(LevelDatabase.Get(id), includeAnd: false).WinningCombinations);
+        }
+
+        [Test]
+        public void Level2_2_TeachesTurnWithoutAnd()
+        {
+            // 2-2 only teaches Turn and the edge: plain cards are enough, and the Turn card has to come before a
+            // "NOT Ground ahead" jump, which would otherwise fire at the edge.
+            var level = LevelDatabase.Get("2-2");
+            Assert.Greater(LevelAnalyzer.Analyze(level, includeAnd: false).WinningCombinations, 0);
+            var jumpFirst = Simulator.Run(level, Rule.ParseList(new[] { "IF NOT ground THEN jump", "IF wall THEN turn" }));
+            Assert.AreEqual(Outcome.Timeout, jumpFirst.Outcome);
+            Assert.IsTrue(Simulator.Run(level, Rule.ParseList(new[] { "IF wall THEN turn", "IF NOT ground THEN jump" })).Won);
         }
 
         [Test]

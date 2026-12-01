@@ -255,7 +255,18 @@ namespace RuleRunner.Tests
         {
             var r = Run("ggg", 0);
             Assert.AreEqual(LoopKind.Stuck, r.Loop);
+            Assert.IsTrue(r.HasStuckTile);
+            Assert.AreEqual(3, r.StuckAt, "the right edge, drawn just past the last tile");
+            Assert.IsTrue(GuideText.StuckAtHighWall(new LevelDef { Map = "ggg" }, r));
+        }
+
+        [Test]
+        public void TheLeftEdgeIsTileMinusOne()
+        {
+            var r = Simulator.Run("gggf", 1, -1, 0, new System.Collections.Generic.List<Rule>());   // facing left, walks into the left edge
+            Assert.AreEqual(LoopKind.Stuck, r.Loop);
             Assert.AreEqual(-1, r.StuckAt);
+            Assert.IsTrue(r.HasStuckTile);
         }
 
         [Test]

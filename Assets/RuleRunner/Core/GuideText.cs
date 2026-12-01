@@ -49,7 +49,7 @@ namespace RuleRunner.Core
         /// <summary>True when a stuck run is stuck at a high wall (or the map's edge), false for a low wall.</summary>
         public static bool StuckAtHighWall(LevelDef level, RunResult result)
         {
-            if (result.StuckAt < 0) return true;   // off the map: the edge is a high wall
+            if (!result.HasStuckTile || result.StuckAt < 0) return true;   // off the map: the edge is a high wall
             string row = result.StuckFloor == 1 && !string.IsNullOrEmpty(level?.Lower) ? level.Lower : level?.Map;
             return row == null || result.StuckAt >= row.Length || row[result.StuckAt] != Vocabulary.LowWall;
         }

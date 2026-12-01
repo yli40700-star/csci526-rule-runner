@@ -564,7 +564,7 @@ namespace RuleRunner.App
                     deathX = result.Frames[result.Frames.Count - 1].X;
                     deathFloor = result.Frames[result.Frames.Count - 1].Floor;
                 }
-                else if (result.StuckAt >= 0)
+                else if (result.HasStuckTile)
                 {
                     deathX = result.StuckAt;            // the X goes on the wall the runner keeps bumping into
                     deathFloor = result.StuckFloor;
@@ -593,7 +593,7 @@ namespace RuleRunner.App
                     deathFloor = result.Frames[result.Frames.Count - 1].Floor;
                     map.MarkDeath(deathX, deathFloor);
                 }
-                else if (result.StuckAt >= 0)
+                else if (result.HasStuckTile)
                 {
                     deathX = result.StuckAt;            // the X goes on the wall the runner keeps bumping into
                     deathFloor = result.StuckFloor;

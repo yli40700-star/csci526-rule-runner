@@ -78,7 +78,11 @@ namespace RuleRunner.Core
         /// </summary>
         public LoopKind Loop;
 
-        /// <summary>For Loop == Stuck: the wall tile the runner keeps bumping into, and its floor; -1 when off the map.</summary>
+        /// <summary>
+        /// For Loop == Stuck, when HasStuckTile: the wall tile the runner keeps bumping into, and its floor. The map's
+        /// edges count as high walls just off the map, at -1 and at the map's length.
+        /// </summary>
+        public bool HasStuckTile;
         public int StuckAt = -1;
         public int StuckFloor;
 
