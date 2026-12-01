@@ -14,6 +14,10 @@ namespace RuleRunner.View
         public static readonly Color Spike = new Color32(0xe0, 0x4f, 0x4f, 0xff);
         public static readonly Color LowWall = new Color32(0xc2, 0x8f, 0x5a, 0xff);
         public static readonly Color HighWall = new Color32(0x3d, 0x45, 0x55, 0xff);
+        /// <summary>The lighter top edge of a low wall, and the brick lines and top of a high wall, so the two read apart.</summary>
+        public static readonly Color LowWallTop = new Color32(0xe6, 0xb7, 0x80, 0xff);
+        public static readonly Color HighWallLine = new Color32(0x5a, 0x66, 0x7c, 0xff);
+        public static readonly Color HighWallTop = new Color32(0x7a, 0x86, 0x9c, 0xff);
         public static readonly Color TrapUp = new Color32(0xf0, 0x9a, 0x2c, 0xff);
         public static readonly Color TrapDown = new Color32(0x7a, 0x5a, 0x33, 0xff);
         public static readonly Color Orb = new Color32(0x4f, 0xd6, 0xe8, 0xff);

@@ -49,18 +49,19 @@ namespace RuleRunner.Tests
         [Test]
         public void AndCardsJoinThePoolOnlyWhenAllowed()
         {
-            // 2-1: 5 conditions x {IF, IF NOT} x 4 actions = 40 single cards;
-            // 10 pairs of different conditions x 4 NOT combinations x 4 actions = 160 AND cards.
+            // 2-1: 5 conditions x {IF, IF NOT} x 2 actions (Jump, Big Jump) = 20 single cards;
+            // 10 pairs of different conditions x 4 NOT combinations x 2 actions = 80 AND cards.
             var level = LevelDatabase.Get("2-1");
-            Assert.AreEqual(200, LevelAnalyzer.CardPool(level).Count);
-            Assert.AreEqual(40, LevelAnalyzer.CardPool(level, includeAnd: false).Count);
+            Assert.AreEqual(100, LevelAnalyzer.CardPool(level).Count);
+            Assert.AreEqual(20, LevelAnalyzer.CardPool(level, includeAnd: false).Count);
             Assert.AreEqual(20, LevelAnalyzer.CardPool(LevelDatabase.Get("1-2")).Count, "no AND before chapter 2");
         }
 
         // Every condition and action except traps and Wait is offered; 2-2 and 2-3 are ~8M combinations each.
         [TestCase("2-1", 2)]
-        [TestCase("2-2", 22)]
-        [TestCase("2-3", 58)]
+        [TestCase("2-2", 116)]  // Turn only: no AND needed, so many decks win
+        [TestCase("2-3", 22)]
+        [TestCase("2-4", 58)]
         public void Chapter2WinningCombinationCounts(string id, int expected)
         {
             var report = LevelAnalyzer.Analyze(LevelDatabase.Get(id));
@@ -69,20 +70,32 @@ namespace RuleRunner.Tests
         }
 
         [TestCase("2-1")]
-        [TestCase("2-2")]
         [TestCase("2-3")]
+        [TestCase("2-4")]
         public void Chapter2NeedsAnd(string id)
         {
             Assert.AreEqual(0, LevelAnalyzer.Analyze(LevelDatabase.Get(id), includeAnd: false).WinningCombinations);
         }
 
         [Test]
-        public void Level2_1_KeepsTwoSlotsBecauseAThirdWouldReplaceAnd()
+        public void Level2_2_TeachesTurnWithoutAnd()
         {
+            // 2-2 only teaches Turn and the edge: plain cards are enough, and the Turn card has to come before a
+            // "NOT Ground ahead" jump, which would otherwise fire at the edge.
+            var level = LevelDatabase.Get("2-2");
+            Assert.Greater(LevelAnalyzer.Analyze(level, includeAnd: false).WinningCombinations, 0);
+            var jumpFirst = Simulator.Run(level, Rule.ParseList(new[] { "IF NOT ground THEN jump", "IF wall THEN turn" }));
+            Assert.AreEqual(Outcome.Timeout, jumpFirst.Outcome);
+            Assert.IsTrue(Simulator.Run(level, Rule.ParseList(new[] { "IF wall THEN turn", "IF NOT ground THEN jump" })).Won);
+        }
+
+        [Test]
+        public void Level2_1_NeedsAndEvenWithAThirdSlot()
+        {
+            // 2-1 no longer offers Walk or Turn (Turn is introduced in 2-2), so no third card can stand in for AND.
             var level = LevelDatabase.Get("2-1");
             Assert.AreEqual(2, level.Slots);
-            Assert.Greater(LevelAnalyzer.Analyze(level, slots: 3, includeAnd: false).WinningCombinations, 0,
-                "with a third slot a Walk card stands in for AND, which is why 2-1 has two");
+            Assert.AreEqual(0, LevelAnalyzer.Analyze(level, slots: 3, includeAnd: false).WinningCombinations);
         }
     }
 }

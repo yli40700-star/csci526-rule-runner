@@ -106,7 +106,11 @@ namespace RuleRunner.Cards
                             new Vector2(X(i) - 4.5f + 9f * k, GroundTop + 5f), new Vector2(9f, 10f));
                     break;
                 case 'w':
-                    UIKit.Shape(parent, "Wall", UISprites.Rounded, Palette.LowWall.WithAlpha(alpha), new Vector2(X(i), GroundTop + 6f), new Vector2(Cell * 0.8f, 12f));
+                    // Wall ahead is true for both kinds: a low wall (left) and a taller high wall with its light top
+                    // (right) share the tile, so the card does not look like it only means low walls.
+                    UIKit.Shape(parent, "LowWall", UISprites.Rounded, Palette.LowWall.WithAlpha(alpha), new Vector2(X(i) - 5f, GroundTop + 5f), new Vector2(9f, 10f));
+                    UIKit.Shape(parent, "HighWall", UISprites.Rounded, Palette.HighWall.WithAlpha(alpha), new Vector2(X(i) + 5f, GroundTop + 9f), new Vector2(9f, 18f));
+                    UIKit.Shape(parent, "HighWallTop", UISprites.Rounded, Palette.HighWallTop.WithAlpha(alpha), new Vector2(X(i) + 5f, GroundTop + 17f), new Vector2(9f, 3f));
                     break;
                 case 'T':
                     UIKit.Shape(parent, "Trap", UISprites.Triangle, Palette.TrapUp.WithAlpha(alpha), new Vector2(X(i), GroundTop + 5f), new Vector2(Cell * 0.7f, 10f));

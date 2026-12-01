@@ -12,6 +12,9 @@ namespace RuleRunner.Core
     /// </summary>
     public static class Simulator
     {
+        /// <summary>No tile: x can be -1 (the left edge), so a blocked-at tile uses this instead.</summary>
+        const int NoTile = int.MinValue;
+
         public static RunResult Run(LevelDef level, IList<Rule> rules, bool recordFrames = true) =>
             Run(level.Map, level.Start, level.Dir, level.Qi, rules, recordFrames, Vocabulary.MaxSteps, level.Lower);
 
@@ -34,6 +37,15 @@ namespace RuleRunner.Core
             // Index of the Wait card the runner is holding on, or -1. A Wait card is paid once and
             // keeps the runner in place, without checking cards, until the trap ahead goes down.
             int holdRule = -1;
+
+            // Loop check. The run is deterministic, so once the whole state after a step repeats, it repeats forever
+            // and can never reach the flag: stop there instead of walking out the clock (the outcome stays Timeout).
+            // Cracked tiles and orbs only ever change one way, so a counter of map changes stands in for the map.
+            int mapChanges = 0;
+            bool traps = map.IndexOf(Vocabulary.Trap) >= 0 || (!string.IsNullOrEmpty(lower) && lower.IndexOf(Vocabulary.Trap) >= 0);
+            var seen = new Dictionary<(int, int, int, int, int, int, int), int>();
+            var where = new List<(int x, int dir, int floor)> { (x, dir, floor) };
+            seen[(x, dir, floor, qi, holdRule, mapChanges, traps ? 0 : -1)] = -1;
 
             for (int t = 0; t < maxSteps; t++)
             {
@@ -78,13 +90,14 @@ namespace RuleRunner.Core
                 // 2. Perform it.
                 var outcome = Outcome.Running;
                 bool blocked = false, orb = false, fell = false;
+                int blockedAt = NoTile;
                 int from = x, crumbled = -1;
                 switch (action)
                 {
                     case ActionType.Walk:
                     {
                         int nx = x + dir;
-                        if (Vocabulary.IsWall(Cell(cells, nx))) blocked = true;
+                        if (Vocabulary.IsWall(Cell(cells, nx))) { blocked = true; blockedAt = nx; }
                         else x = nx;
                         break;
                     }
@@ -92,12 +105,13 @@ namespace RuleRunner.Core
                     case ActionType.BigJump:
                     {
                         int span = action == ActionType.Jump ? 2 : 3;
-                        bool highWallInPath = false;
+                        int highWallAt = NoTile;
                         for (int k = 1; k < span; k++)
-                            if (Cell(cells, x + k * dir) == Vocabulary.HighWall) highWallInPath = true;
+                            if (highWallAt == NoTile && Cell(cells, x + k * dir) == Vocabulary.HighWall) highWallAt = x + k * dir;
                         int land = x + span * dir;
                         // Qi was already paid above, even if the jump is blocked.
-                        if (highWallInPath || Vocabulary.IsWall(Cell(cells, land))) blocked = true;
+                        if (highWallAt != NoTile) { blocked = true; blockedAt = highWallAt; }
+                        else if (Vocabulary.IsWall(Cell(cells, land))) { blocked = true; blockedAt = land; }
                         else x = land;
                         break;
                     }
@@ -115,6 +129,7 @@ namespace RuleRunner.Core
                     {
                         cells[from] = Vocabulary.Pit;
                         crumbled = from;
+                        mapChanges++;
                     }
                     // A pit in the upper floor of a two-floor level is a way down, not the end.
                     if (floor == 0 && floors[1] != null && cells[x] == Vocabulary.Pit)
@@ -124,6 +139,7 @@ namespace RuleRunner.Core
                         fell = true;
                     }
                     outcome = Resolve(cells, x, t, ref qi, out orb);
+                    if (orb) mapChanges++;
                 }
 
                 if (frame != null)
@@ -147,6 +163,25 @@ namespace RuleRunner.Core
                     result.Outcome = outcome;
                     break;
                 }
+
+                var state = (x, dir, floor, qi, holdRule, mapChanges, traps ? (t + 1) % 4 : -1);
+                where.Add((x, dir, floor));
+                if (seen.TryGetValue(state, out int firstSeen))
+                {
+                    // Same tile and facing through the whole cycle: stuck in place. Otherwise back and forth.
+                    bool moved = false;
+                    for (int i = firstSeen + 1; i < where.Count && !moved; i++) moved = where[i] != where[firstSeen + 1];
+                    result.Loop = moved ? LoopKind.BackAndForth : LoopKind.Stuck;
+                    if (!moved && blocked)
+                    {
+                        // -1 or the map's length when the wall is the map's edge (drawn just off the map).
+                        result.HasStuckTile = true;
+                        result.StuckAt = blockedAt;
+                        result.StuckFloor = floor;
+                    }
+                    break;
+                }
+                seen[state] = t;
             }
 
             result.QiLeft = qi;

@@ -257,18 +257,8 @@
       "previousLine": "A Big Jump comes down three tiles on. Look at what stands there.",
       "newItems": [
         {
-          "title": "LOW WALL",
-          "line": "Walking stops here. A Jump clears one wall, but cannot land on one.",
-          "map": "gggwgg",
-          "start": 0,
-          "dir": 1,
-          "qi": 5,
-          "rules": [],
-          "steps": 5
-        },
-        {
-          "title": "NEW CARD: WALL AHEAD",
-          "line": "True when a wall is right in front of the runner.",
+          "title": "LOW WALL + NEW CARD: WALL AHEAD",
+          "line": "Walking stops at a low wall. Wall ahead is true right in front of one, and a Jump clears it.",
           "map": "ggwggg",
           "start": 0,
           "dir": 1,
@@ -277,6 +267,18 @@
             "IF wall THEN jump"
           ],
           "steps": 4
+        },
+        {
+          "title": "NO LANDING ON A WALL",
+          "line": "This Big Jump would come down on the next wall, so it bumps back. The Energy is still spent.",
+          "map": "ggwgwgg",
+          "start": 0,
+          "dir": 1,
+          "qi": 3,
+          "rules": [
+            "IF wall THEN bigjump"
+          ],
+          "steps": 3
         }
       ]
     },
@@ -459,10 +461,8 @@
         "ground2"
       ],
       "actions": [
-        "walk",
         "jump",
-        "bigjump",
-        "turn"
+        "bigjump"
       ],
       "allowAnd": true,
       "solution": [
@@ -498,14 +498,14 @@
     {
       "id": "2-2",
       "chapter": 2,
-      "title": "Edge or Low Wall",
+      "title": "Dead End",
       "hint": "The flag is behind you.",
       "introUntilCleared": true,
-      "map": "fgsgggwgppgggggg",
-      "start": 12,
+      "map": "fggpggggg",
+      "start": 5,
       "dir": 1,
-      "qi": 8,
-      "slots": 3,
+      "qi": 3,
+      "slots": 2,
       "conditions": [
         "ground",
         "pit",
@@ -514,16 +514,14 @@
         "ground2"
       ],
       "actions": [
-        "walk",
         "jump",
         "bigjump",
         "turn"
       ],
       "allowAnd": true,
       "solution": [
-        "IF wall AND NOT ground2 THEN turn",
-        "IF pit THEN bigjump",
-        "IF NOT ground THEN jump"
+        "IF wall THEN turn",
+        "IF pit THEN jump"
       ],
       "solutionQiLeft": 1,
       "previousSolution": [
@@ -532,22 +530,18 @@
       ],
       "previousExpected": "timeout",
       "hints": [
-        "Wall ahead is true at the edge AND at the low wall.",
-        "Ground 2 ahead tells them apart: there is nothing behind the edge.",
-        "IF Wall ahead AND NOT Ground 2 ahead THEN Turn, IF Pit ahead THEN Big Jump, IF NOT Ground ahead THEN Jump."
+        "The flag is behind you. What stands at the end of the map?",
+        "Wall ahead is true at the edge too, and a Turn faces the runner the other way.",
+        "IF Wall ahead THEN Turn, then IF Pit ahead THEN Jump."
       ],
       "deathPit": [
-        "The gap was wider than the jump."
-      ],
-      "deathSpike": [
-        "Something sharp was waiting where you landed."
+        "The pit on the way back needs a card too."
       ],
       "deathTimeout": [
-        "Wall ahead is true at the edge AND at the low wall.",
-        "Something is in the way, and no card gets past it."
+        "Nothing jumps the edge. Something has to turn the runner around."
       ],
-      "qiLine": "Out of Energy. Check which card fires at the edge, and which at the low wall.",
-      "previousLine": "Your 2-1 cards never turn around.",
+      "qiLine": "Out of Energy. A Turn and a Jump cost 1 each: which card fired more than once?",
+      "previousLine": "Your 2-1 cards try to jump the edge. Nothing jumps a high wall.",
       "newItems": [
         {
           "title": "HIGH WALL",
@@ -577,6 +571,60 @@
     },
     {
       "id": "2-3",
+      "chapter": 2,
+      "title": "Edge or Low Wall",
+      "hint": "The flag is behind you again, and there are two kinds of wall.",
+      "noIntro": true,
+      "map": "fgsgggwgppgggggg",
+      "start": 12,
+      "dir": 1,
+      "qi": 8,
+      "slots": 3,
+      "conditions": [
+        "ground",
+        "pit",
+        "spike",
+        "wall",
+        "ground2"
+      ],
+      "actions": [
+        "walk",
+        "jump",
+        "bigjump",
+        "turn"
+      ],
+      "allowAnd": true,
+      "solution": [
+        "IF wall AND NOT ground2 THEN turn",
+        "IF pit THEN bigjump",
+        "IF NOT ground THEN jump"
+      ],
+      "solutionQiLeft": 1,
+      "previousSolution": [
+        "IF wall THEN turn",
+        "IF pit THEN jump"
+      ],
+      "previousExpected": "pit",
+      "hints": [
+        "Wall ahead is true at the edge AND at the low wall.",
+        "Ground 2 ahead tells them apart: there is nothing behind the edge.",
+        "IF Wall ahead AND NOT Ground 2 ahead THEN Turn, IF Pit ahead THEN Big Jump, IF NOT Ground ahead THEN Jump."
+      ],
+      "deathPit": [
+        "The gap was wider than the jump."
+      ],
+      "deathSpike": [
+        "Something sharp was waiting where you landed."
+      ],
+      "deathTimeout": [
+        "Wall ahead is true at the edge AND at the low wall.",
+        "Something is in the way, and no card gets past it."
+      ],
+      "qiLine": "Out of Energy. Check which card fires at the edge, and which at the low wall.",
+      "previousLine": "Your 2-2 cards Jump every pit, and one gap here is two pits wide."
+    },
+    {
+      "id": "2-4",
       "chapter": 2,
       "title": "Two Checks",
       "hint": "Two places need a closer look.",
@@ -629,7 +677,7 @@
         "Something is in the way, and no card gets past it."
       ],
       "qiLine": "Out of Energy. Check which card fires at each spike and at each pit.",
-      "previousLine": "Your 2-2 cards only turn at walls. Here the dead end is a spike."
+      "previousLine": "Your 2-3 cards only turn at walls. Here the dead end is a spike."
     },
     {
       "id": "3-1",
@@ -674,7 +722,7 @@
         "It's been walking into the same wall for a while now."
       ],
       "qiLine": "The orbs on the far side pay for the turn and the jumps home.",
-      "previousLine": "Your 2-3 cards only turn at a spike. Walls don't move.",
+      "previousLine": "Your 2-4 cards only turn at a spike. Walls don't move.",
       "newItems": [
         {
           "title": "NEW TILE: Cracked ground",

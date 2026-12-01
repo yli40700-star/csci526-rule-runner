@@ -47,6 +47,16 @@ namespace RuleRunner.Core
         public Outcome Outcome = Outcome.Running;
     }
 
+    /// <summary>Why a run that could never reach the flag was stopped early (see Simulator).</summary>
+    public enum LoopKind
+    {
+        None,
+        /// <summary>The runner stays on the same tile, bumping into the same wall every step.</summary>
+        Stuck,
+        /// <summary>The runner moves, but comes back to a state it was already in: back and forth forever.</summary>
+        BackAndForth,
+    }
+
     public sealed class RunResult
     {
         public Outcome Outcome;
@@ -61,6 +71,20 @@ namespace RuleRunner.Core
 
         /// <summary>Per-step record. Empty when the run was simulated with recordFrames = false.</summary>
         public List<StepFrame> Frames = new List<StepFrame>();
+
+        /// <summary>
+        /// Not None when the run was stopped before MaxSteps because it would repeat forever. The outcome is still
+        /// Timeout (it could never have won), only shorter.
+        /// </summary>
+        public LoopKind Loop;
+
+        /// <summary>
+        /// For Loop == Stuck, when HasStuckTile: the wall tile the runner keeps bumping into, and its floor. The map's
+        /// edges count as high walls just off the map, at -1 and at the map's length.
+        /// </summary>
+        public bool HasStuckTile;
+        public int StuckAt = -1;
+        public int StuckFloor;
 
         public bool Won => Outcome == Outcome.Win;
     }

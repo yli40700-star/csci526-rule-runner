@@ -564,6 +564,11 @@ namespace RuleRunner.App
                     deathX = result.Frames[result.Frames.Count - 1].X;
                     deathFloor = result.Frames[result.Frames.Count - 1].Floor;
                 }
+                else if (result.HasStuckTile)
+                {
+                    deathX = result.StuckAt;            // the X goes on the wall the runner keeps bumping into
+                    deathFloor = result.StuckFloor;
+                }
                 playback = null;
                 ResetRun();
                 if (result.Frames.Count > 0)
@@ -586,6 +591,12 @@ namespace RuleRunner.App
                 {
                     deathX = result.Frames[result.Frames.Count - 1].X;
                     deathFloor = result.Frames[result.Frames.Count - 1].Floor;
+                    map.MarkDeath(deathX, deathFloor);
+                }
+                else if (result.HasStuckTile)
+                {
+                    deathX = result.StuckAt;            // the X goes on the wall the runner keeps bumping into
+                    deathFloor = result.StuckFloor;
                     map.MarkDeath(deathX, deathFloor);
                 }
                 // The tip is shown once, in the banner above the map, and stays there while the player edits.

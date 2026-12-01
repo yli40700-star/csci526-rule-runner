@@ -24,8 +24,8 @@ namespace RuleRunner.Tests
 
         [TestCase(ActionType.Jump, "1-1")]
         [TestCase(ActionType.BigJump, "1-1")]
-        [TestCase(ActionType.Turn, "2-1")]
-        [TestCase(ActionType.Walk, "2-1")]
+        [TestCase(ActionType.Turn, "2-2")]   // with its intro card, in a level that teaches only Turn
+        [TestCase(ActionType.Walk, "2-3")]
         public void ActionFirstAppears(ActionType a, string level) =>
             Assert.AreEqual(level, FirstLevelWith(l => l.Actions.Contains(a)));
 
@@ -66,6 +66,7 @@ namespace RuleRunner.Tests
             Assert.AreEqual("2-1", FirstLevelWith(l => l.AllowAnd));
             Assert.IsFalse(LevelDatabase.Get("2-1").HasIntro);
             Assert.IsFalse(LevelDatabase.Get("2-3").HasIntro);
+            Assert.IsFalse(LevelDatabase.Get("2-4").HasIntro);
             var turn = LevelDatabase.Get("2-2");
             Assert.IsTrue(turn.HasIntro && turn.IntroUntilCleared, "2-2 introduces the high wall and Turn until it is cleared");
             Assert.AreEqual(2, turn.Guide.NewItems.Count);

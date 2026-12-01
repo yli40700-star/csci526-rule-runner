@@ -92,7 +92,9 @@ namespace RuleRunner.UI
             title.fontSize = won ? 38 : 30;
             title.color = won ? Theme.Hex(0x7de08c) : Theme.Hex(0xff8a8a);
             accent.color = won ? Theme.Accent : Theme.Danger;
-            cause.text = won ? "The runner reached the flag." : Vocabulary.Describe(result.Outcome) + " at step " + result.Steps + ".";
+            string what = result.Loop == LoopKind.Stuck ? "Stuck at a wall"
+                : result.Loop == LoopKind.BackAndForth ? "Going back and forth" : Vocabulary.Describe(result.Outcome);
+            cause.text = won ? "The runner reached the flag." : what + " at step " + result.Steps + ".";
             qiValue.text = result.QiLeft.ToString();
             qiValue.transform.parent.gameObject.SetActive(!level.HideQi);  // qi is not shown before its tutorial level
             stepValue.text = result.Steps.ToString();
@@ -138,6 +140,8 @@ namespace RuleRunner.UI
 
         public static string HintFor(RunResult r)
         {
+            if (r.Loop == LoopKind.Stuck) return "What gets the runner past this wall, or away from it?";
+            if (r.Loop == LoopKind.BackAndForth) return "Which wall should the runner turn at, and which should it jump?";
             if (r.RanOutOfQi) return "Did a card fire more often than needed?";
             switch (r.Outcome)
             {
