@@ -77,8 +77,27 @@ namespace RuleRunner.Tests
             Assert.IsFalse(LevelDatabase.Get("2-3").HasIntro);
             Assert.IsFalse(LevelDatabase.Get("2-4").HasIntro);
             var turn = LevelDatabase.Get("2-2");
-            Assert.IsTrue(turn.HasIntro && turn.IntroUntilCleared, "2-2 introduces the high wall and Turn until it is cleared");
-            Assert.AreEqual(2, turn.Guide.NewItems.Count);
+            Assert.IsTrue(turn.HasIntro && turn.IntroUntilCleared, "2-2 introduces Turn until it is cleared");
+            Assert.AreEqual(1, turn.Guide.NewItems.Count);
+        }
+
+        [Test]
+        public void IntroCardsShowOneNewThingWithAShortLine()
+        {
+            // Chapter intro cards look like the tutorial popups: one new thing, a "NEW: ..." title and one short line.
+            var withIntro = LevelDatabase.All.Where(l => !l.Tutorial && l.HasIntro).Select(l => l.Id).ToArray();
+            CollectionAssert.AreEqual(new[] { "1-1", "1-3", "1-4", "2-2", "3-1", "3-3" }, withIntro);
+            foreach (var id in withIntro)
+            {
+                var items = LevelDatabase.Get(id).Guide.NewItems;
+                Assert.AreEqual(1, items.Count, id + ": one new thing per card");
+                StringAssert.StartsWith("NEW: ", items[0].Title, id);
+                Assert.AreEqual(items[0].Title.ToUpperInvariant(), items[0].Title, id + ": title in capitals");
+                Assert.LessOrEqual(items[0].Line.Split(' ').Length, 8, id + ": one short line");
+                Assert.IsTrue(!items[0].ShowCard || items[0].Rules.Count > 0, id + ": a card to show");
+            }
+            var withCard = withIntro.Where(id => LevelDatabase.Get(id).Guide.NewItems[0].ShowCard).ToArray();
+            CollectionAssert.AreEqual(new[] { "1-1", "1-3", "2-2" }, withCard, "the new cards; the rest are new tiles");
         }
 
         [Test]

@@ -266,8 +266,9 @@
       "previousLine": "A Big Jump comes down three tiles on. Look at what stands there.",
       "newItems": [
         {
-          "title": "LOW WALL + NEW CARD: WALL AHEAD",
-          "line": "Walking stops at a low wall. Wall ahead is true right in front of one, and a Jump clears it.",
+          "title": "NEW: WALL AHEAD",
+          "line": "<b><color=#7aaaff>Jump</color></b> over low walls.\nThe edges are walls too.",
+          "showCard": true,
           "map": "ggwggg",
           "start": 0,
           "dir": 1,
@@ -275,19 +276,7 @@
           "rules": [
             "IF wall THEN jump"
           ],
-          "steps": 4
-        },
-        {
-          "title": "NO LANDING ON A WALL",
-          "line": "This Big Jump would come down on the next wall, so it bumps back. The Energy is still spent.",
-          "map": "ggwgwgg",
-          "start": 0,
-          "dir": 1,
-          "qi": 3,
-          "rules": [
-            "IF wall THEN bigjump"
-          ],
-          "steps": 3
+          "steps": 5
         }
       ]
     },
@@ -385,20 +374,9 @@
       "previousLine": "Your 1-2 cards Jump this gap. It is two tiles wide.",
       "newItems": [
         {
-          "title": "NEW CARD: GROUND 2 AHEAD",
-          "line": "It looks at the tile a Jump lands on. Ground there: the card is true.",
-          "map": "ggpggg",
-          "start": 0,
-          "dir": 1,
-          "qi": 6,
-          "rules": [
-            "IF ground2 THEN jump"
-          ],
-          "steps": 2
-        },
-        {
-          "title": "NOT GROUND 2 AHEAD",
-          "line": "No ground there: a Jump would fall in. With NOT the card is true here.",
+          "title": "NEW: GROUND 2 AHEAD",
+          "line": "Check where a <b><color=#7aaaff>Jump</color></b> lands.",
+          "showCard": true,
           "map": "gppgggg",
           "start": 0,
           "dir": 1,
@@ -461,8 +439,8 @@
       "previousLine": "Your 1-3 cards take off a step early here. Watch where they come down.",
       "newItems": [
         {
-          "title": "ENERGY ORB",
-          "line": "Walk or land on it for +2 Energy. Fly over it and it stays behind.",
+          "title": "NEW: ENERGY ORB",
+          "line": "Walk over it for <b><color=#4fd6e8>+2 Energy</color></b>.",
           "map": "gogogg",
           "start": 0,
           "dir": 1,
@@ -717,20 +695,9 @@
       "previousLine": "Your 2-1 cards try to jump the edge. Nothing jumps a high wall.",
       "newItems": [
         {
-          "title": "HIGH WALL",
-          "line": "The dark wall at each end of the map. Nothing can jump it. Wall ahead is true here too.",
-          "map": "gggg",
-          "start": 0,
-          "dir": 1,
-          "qi": 9,
-          "rules": [
-            "IF wall THEN jump"
-          ],
-          "steps": 6
-        },
-        {
-          "title": "NEW CARD: TURN",
-          "line": "Turn makes the runner face the other way. It costs 1 Energy.",
+          "title": "NEW: TURN",
+          "line": "<b><color=#5fd8c0>Turn</color></b> around at a high wall.",
+          "showCard": true,
           "map": "gggggg",
           "start": 1,
           "dir": 1,
@@ -898,8 +865,8 @@
       "previousLine": "Your 2-4 cards only turn at a spike. Walls don't move.",
       "newItems": [
         {
-          "title": "NEW TILE: Cracked ground",
-          "line": "Holds you while you stand on it. Step off, and it falls away into a pit.",
+          "title": "NEW: CRACKED GROUND",
+          "line": "It breaks after you step off.",
           "map": "gccgg",
           "start": 0,
           "dir": 1,
@@ -1010,8 +977,8 @@
       "previousLine": "Your 3-2 cards jump every pit, including the way down.",
       "newItems": [
         {
-          "title": "NEW: Two floors",
-          "line": "Walk into a hole in the upper floor and you drop to the floor below. Cards still see the hole as a pit.",
+          "title": "NEW: TWO FLOORS",
+          "line": "Drop through a hole to the floor below.",
           "map": "ggcggH",
           "lower": "fggggH",
           "start": 1,

@@ -195,6 +195,10 @@ namespace RuleRunner.App
         bool panelOff;
         Coroutine niCycle;
         Action niDone;
+        // T3's intro: two cards, and a finger taps a move arrow so they swap (playtesters missed the arrows).
+        RectTransform orderIntroRoot, oiHolder;
+        Coroutine oiCycle;
+        Action oiDone;
         // T2: the map marks the dangers (after the first fall); any stage: the banner shows the Energy warning.
         bool groundTags, starveShown;
 
@@ -434,6 +438,7 @@ namespace RuleRunner.App
             BuildPicker(root);
             BuildIntro(root);
             BuildNotIntro(root);
+            BuildOrderIntro(root);
         }
 
         Text loadoutTitle;
@@ -1695,6 +1700,8 @@ namespace RuleRunner.App
             ClosePicker();
             introRoot.gameObject.SetActive(false);
             notIntroRoot.gameObject.SetActive(false);
+            if (oiCycle != null) StopCoroutine(oiCycle);
+            orderIntroRoot.gameObject.SetActive(false);
         }
 
         // ---------- stages (playStage) ----------
@@ -1940,7 +1947,7 @@ namespace RuleRunner.App
             "Jump clears one tile. <b><color=#b89bff>Big Jump</color></b> clears two tiles in a row.", onOk);
 
         // T1, after the card breaks: what Ground and Pit are, before the player picks one for the IF.
-        void ShowTilesIntro(Action onOk) => ShowIntro("GROUND AND PIT",
+        void ShowTilesIntro(Action onOk) => ShowIntro("NEW: GROUND AND PIT",
             h => TileIntro(h, 'g', "Ground: you can walk on it."), h => TileIntro(h, 'p', "Pit: you fall in."), "", "", onOk);
 
         /// <summary>One tile of T1's intro: the runner and the tile in front of it, with one line under them.</summary>
@@ -1959,12 +1966,9 @@ namespace RuleRunner.App
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
-        void ShowOrderIntro(Action onOk) => ShowIntro("NEW: MORE THAN ONE CARD",
-            h => MiniCard(h, 1, CJump, "spike", "jump", false), h => MiniCard(h, 2, CBigJump, "pit", "bigjump", true), "->",
-            "Cards are checked <b><color=#eef1f5>from left to right</color></b>.\nNew card: <b><color=#b89bff>Big Jump</color></b>", onOk);
-
         void ShowEnergyIntro(Action onOk) => ShowIntro("NEW: ENERGY",
-            h => Opt(h, "then", "jump", Name["jump"], Cost["jump"], false), h => Opt(h, "then", "bigjump", Name["bigjump"], Cost["bigjump"], false), "",
+            // Two loadout cards whose Energy pips (top right of each card) show the costs, Jump 1 and Big Jump 3, framed in gold.
+            h => IntroCardOf(h, Cd("pit", "jump"), 1, markCost: true), h => IntroCardOf(h, Cd("pit", "bigjump"), 2, markCost: true), "",
             "Every action costs <b><color=#4fd6e8>Energy</color></b>.", onOk);
 
         void ShowAndIntro(Action onOk) => ShowIntro("NEW: AND",
@@ -1972,14 +1976,24 @@ namespace RuleRunner.App
             "<b><color=#4fd6e8>AND</color></b> adds a second condition. The card acts only when <b><color=#eef1f5>BOTH</color></b> are true.\n" +
             "An AND card costs 1 more Energy.", onOk);
 
-        /// <summary>A loadout card shrunk to 110 wide, for the intro.</summary>
-        void IntroCardOf(RectTransform holder, CardData card)
+        /// <summary>A loadout card shrunk to 110 wide, for the intro (the chapters' intro cards draw theirs the same size).</summary>
+        /// <param name="markCost">The Energy pips get a thick gold frame, not blinking (T4's intro).</param>
+        void IntroCardOf(RectTransform holder, CardData card, int n = 1, bool cost = true, bool markCost = false)
         {
             UIKit.DestroyChildren(holder);
-            var v = BuildCard(holder, card, 1, true, false, false, true, false, 1);
+            var v = BuildCard(holder, card, n, true, false, false, cost, false, 1);
             const float scale = 110f / 156f;
             v.Root.localScale = Vector3.one * scale;
             holder.sizeDelta = new Vector2(110, v.Height * scale);
+            if (markCost && cost && card.Then != null)
+            {
+                // The pips sit right-aligned in the 62-wide BandCost (Pips: 11 each, 3 apart); frame just those. The card is
+                // drawn at 110/156, so a 4-unit line is about 3 pixels on screen.
+                int pips = CostOf(card);
+                float pw = pips * 11 + (pips - 1) * 3;
+                const float pad = 5f;
+                Ring(v.BandCost, "CostFrame", 62 - pw - pad, -pad, pw + pad * 2, 11 + pad * 2, CGold, 4f).raycastTarget = false;
+            }
         }
 
         /// <summary>miniCard inside an option tile: number band, condition diagram, action diagram (gap 3, padding 8).</summary>
@@ -2068,6 +2082,112 @@ namespace RuleRunner.App
                 yield return Tween(350, k => { group.alpha = 1 - k; f.anchoredPosition = Vector2.Lerp(home, home + new Vector2(30, -40), k); });
                 yield return Wait(3200 - 600 - 350 - 150 - 150 - 350);
             }
+        }
+
+        // ---------- T3's intro: the move arrows (like the NOT intro) ----------
+
+        const float OiScale = 132f / 156f, OiGap = 36f, OiTextH = 48f;
+
+        void BuildOrderIntro(RectTransform root)
+        {
+            orderIntroRoot = UIKit.Fill(root, "OrderIntro");
+            Img(orderIntroRoot, new Color(0, 0, 0, 0.6f)).raycastTarget = true;
+            float cardH = CardHeight(true, false) * OiScale, textY = 50 + cardH + 14, okY = textY + OiTextH + 12;
+            var box = N(orderIntroRoot, "Box", 0, 0, 440, okY + 31 + 16);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+            Img(box, CSurface, 16f);
+            Txt(box, "Title", 20, 18, 400, 20, "NEW: CARD ORDER", 16, CGold, TextAnchor.MiddleLeft, true);
+            // Two loadout cards with their move arrows; the arrows here only show, taps go nowhere.
+            oiHolder = N(box, "Cards", 20, 50, 400, cardH);
+            oiHolder.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            var p = Txt(box, "Text", 20, textY, 400, OiTextH,
+                "Cards are checked <b><color=#eef1f5>from left to right</color></b>. Tap the arrows to swap them.\n" +
+                "New card: <b><color=#b89bff>Big Jump</color></b>", 13, CDim, TextAnchor.UpperCenter);
+            p.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var ok = N(box, "Ok", (440 - 72) / 2f, okY, 72, 31);
+            Img(ok, CRaised, 8f);
+            Txt(ok, "T", 0, 0, 72, 31, "Got it", 13, CText, TextAnchor.MiddleCenter, true);
+            Btn(ok, () =>
+            {
+                if (oiCycle != null) StopCoroutine(oiCycle);
+                orderIntroRoot.gameObject.SetActive(false);
+                var cb = oiDone;
+                oiDone = null;
+                cb?.Invoke();
+            });
+            orderIntroRoot.gameObject.SetActive(false);
+        }
+
+        void ShowOrderIntro(Action onOk)
+        {
+            oiDone = onOk;
+            orderIntroRoot.gameObject.SetActive(true);
+            orderIntroRoot.SetAsLastSibling();
+            oiCycle = StartCoroutine(OrderIntroCycle());
+        }
+
+        /// <summary>A loadout card with its move arrows (no Energy pips: T4 teaches Energy), shrunk, at x in the row.</summary>
+        CardView OrderIntroCard(CardData card, int n, float x)
+        {
+            var v = BuildCard(oiHolder, card, n, true, false, false, false, true, 2);
+            v.Root.localScale = Vector3.one * OiScale;
+            v.Root.anchoredPosition = new Vector2(x, 0);
+            return v;
+        }
+
+        /// <summary>
+        /// Jump (card 1) and Big Jump (card 2); a finger taps card 1's ">", the two cards trade places and are renumbered,
+        /// so Big Jump is read first. Then it starts over.
+        /// </summary>
+        IEnumerator OrderIntroCycle()
+        {
+            float w = 156f * OiScale, a = (400 - 2 * w - OiGap) / 2f, b = a + w + OiGap;
+            var jump = Cd("spike", "jump");
+            var big = Cd("pit", "bigjump");
+            while (true)
+            {
+                UIKit.DestroyChildren(oiHolder);
+                var v1 = OrderIntroCard(jump, 1, a);
+                var v2 = OrderIntroCard(big, 2, b);
+                Vector3 local = oiHolder.InverseTransformPoint(v1.Move.TransformPoint(v1.Move.rect.center));
+                Vector2 home = new Vector2(local.x, local.y), from = home + new Vector2(40, -50);
+                var f = IntroFinger(oiHolder, from, true, out var group);
+                group.alpha = 0;
+                yield return Wait(600);
+                yield return Tween(350, k => { group.alpha = Mathf.Min(1, k * 1.75f); f.anchoredPosition = Vector2.Lerp(from, home, k); });
+                yield return Wait(150);
+                yield return Tween(150, k => f.localScale = Vector3.one * Mathf.Lerp(1f, 0.8f, k));
+                // tap: card 1 lifts over card 2 and they trade places
+                Destroy(f.gameObject);
+                v1.Move.gameObject.SetActive(false);
+                v1.Root.SetAsLastSibling();
+                yield return Tween(450, k =>
+                {
+                    float e = k * k * (3 - 2 * k);
+                    v1.Root.anchoredPosition = new Vector2(Mathf.Lerp(a, b, e), Mathf.Sin(k * Mathf.PI) * 14f);
+                    v2.Root.anchoredPosition = new Vector2(Mathf.Lerp(b, a, e), 0);
+                });
+                // the new order: Big Jump is card 1 now, and the arrows follow
+                UIKit.DestroyChildren(oiHolder);
+                OrderIntroCard(big, 1, a);
+                OrderIntroCard(jump, 2, b);
+                f = IntroFinger(oiHolder, home, false, out group);
+                f.localScale = Vector3.one * 0.8f;
+                yield return Tween(350, k => { group.alpha = 1 - k; f.anchoredPosition = Vector2.Lerp(home, home + new Vector2(30, -40), k); });
+                yield return Wait(1500);
+            }
+        }
+
+        /// <summary>The intros' finger, as in the NOT intro: a white disc, with a dark ring while it moves in.</summary>
+        static RectTransform IntroFinger(RectTransform parent, Vector2 pos, bool ring, out CanvasGroup group)
+        {
+            var f = N(parent, "Finger", 0, 0, 26, 26);
+            f.pivot = new Vector2(0.5f, 0.5f);
+            Img(f, Color.white, 0, UISprites.Circle);
+            if (ring) Img(N(f, "Ring", -2, -2, 30, 30), new Color(0, 0, 0, 0.67f), 0, UISprites.Circle).transform.SetAsFirstSibling();
+            group = f.gameObject.AddComponent<CanvasGroup>();
+            f.anchoredPosition = pos;
+            return f;
         }
 
         // ---------- drawing (draw) ----------

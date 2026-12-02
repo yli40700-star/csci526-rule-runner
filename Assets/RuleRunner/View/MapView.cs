@@ -149,20 +149,15 @@ namespace RuleRunner.View
         }
 
         /// <summary>
-        /// A pit: a dark shaft with a thin lighter rim on both sides and along the bottom. The rim makes every pit
-        /// tile read as a hole against the dark background, and lets a wide gap be counted tile by tile.
+        /// A pit: a plain dark hole, as before the rims of 9bea912. The team agreed to go back: a rim on both sides and along
+        /// the bottom made each pit tile a U that read as a tray, not as somewhere the runner falls.
         /// </summary>
         GameObject DrawPit(string name, int i, float y, int order)
         {
             var pit = new GameObject(name);
             pit.transform.SetParent(root, false);
             pit.transform.localPosition = new Vector3(i, y - 1f, 0f);
-            var t = pit.transform;
-            const float w = 0.06f, half = 0.49f;
-            Shapes.Create(t, "Hole", Shapes.Square, Palette.PitHole, Vector2.zero, new Vector2(half * 2f, 1f), order);
-            Shapes.Create(t, "RimLeft", Shapes.Square, Palette.PitRim, new Vector2(-half + w / 2f, 0f), new Vector2(w, 1f), order + 1);
-            Shapes.Create(t, "RimRight", Shapes.Square, Palette.PitRim, new Vector2(half - w / 2f, 0f), new Vector2(w, 1f), order + 1);
-            Shapes.Create(t, "RimBottom", Shapes.Square, Palette.PitRim, Vector2.zero, new Vector2(half * 2f, w), order + 1);
+            Shapes.Create(pit.transform, "Hole", Shapes.Square, Palette.PitHole, Vector2.zero, new Vector2(0.98f, 1f), order);
             return pit;
         }
 

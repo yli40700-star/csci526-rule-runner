@@ -122,7 +122,7 @@ namespace RuleRunner.UI
                 UIKit.Layout(swatch, 12, 12);
                 if (color == Palette.PitHole)
                 {
-                    // The pit is as dark as the screen: its swatch gets the same rim as the pits on the map.
+                    // The pit is as dark as the screen: its swatch gets a thin outline so it can be seen in the legend.
                     var rim = UIKit.RoundOutline(UIKit.Panel(swatch, "Rim", Palette.PitRim, Vector2.zero, Vector2.one), 3f, 1.5f);
                     rim.raycastTarget = false;
                 }

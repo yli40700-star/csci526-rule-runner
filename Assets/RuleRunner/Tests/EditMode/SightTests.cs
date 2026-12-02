@@ -6,8 +6,8 @@ using RuleRunner.Levels;
 namespace RuleRunner.Tests
 {
     /// <summary>
-    /// The frame on the tile Ground 2 ahead looks at: every step records what was there, and 1-3's intro card shows
-    /// the card true and false before the level asks for NOT.
+    /// The frame on the tile Ground 2 ahead looks at: every step records what was there. 1-3's intro card (one new
+    /// thing per card, like every intro) shows the NOT card at a wide gap, where the frame finds no ground.
     /// </summary>
     public class SightTests
     {
@@ -112,22 +112,10 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void TheIntroShowsGroundTwoAheadFalseThenTrue()
+        public void TheIntroShowsNotAtAWideGap()
         {
-            // First panel, no NOT: nothing to land on from the first tile (the card stays quiet), ground from the next.
-            var demo = LevelDatabase.Get("1-3").Guide.NewItems[0];
-            Assert.IsTrue(demo.Rules.All(r => r.Uses(Condition.Ground2) && !r.Negate));
-            var r1 = Simulator.Run(demo.Map, demo.Start, demo.Dir, demo.Qi, demo.Rules, true, demo.Steps, demo.Lower);
-            Assert.IsFalse(r1.Frames[0].GroundTwoAhead);
-            Assert.AreEqual(-1, r1.Frames[0].FiredRule);
-            Assert.IsTrue(r1.Frames[1].GroundTwoAhead);
-            Assert.AreEqual(ActionType.Jump, r1.Frames[1].Action);
-        }
-
-        [Test]
-        public void TheIntroThenShowsNotAtAWideGap()
-        {
-            var demo = LevelDatabase.Get("1-3").Guide.NewItems[1];
+            var demo = LevelDatabase.Get("1-3").Guide.NewItems.Single();
+            Assert.IsTrue(demo.Rules.All(r => r.Uses(Condition.Ground2) && r.Negate), "the card 1-3 needs: NOT Ground 2 ahead");
             var r = Simulator.Run(demo.Map, demo.Start, demo.Dir, demo.Qi, demo.Rules, true, demo.Steps, demo.Lower);
             Assert.IsFalse(r.Frames[0].GroundTwoAhead);
             Assert.AreEqual(ActionType.BigJump, r.Frames[0].Action);

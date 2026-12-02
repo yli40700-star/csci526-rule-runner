@@ -75,6 +75,7 @@ namespace RuleRunner.Levels
             public string[] rules;
             public int steps;
             public bool expectFailure;
+            public bool showCard;
         }
 
         static List<LevelDef> cache;
@@ -181,6 +182,7 @@ namespace RuleRunner.Levels
                     Rules = Rule.ParseList(n.rules),
                     Steps = n.steps <= 0 ? 4 : n.steps,
                     ExpectFailure = n.expectFailure,
+                    ShowCard = n.showCard,
                 }).ToList(),
             };
             void Add(Outcome o, string[] lines)

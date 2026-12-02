@@ -126,5 +126,7 @@ namespace RuleRunner.Core
         public int Steps = 4;
         /// <summary>True when the demo is meant to end badly (e.g. showing what running out of qi does).</summary>
         public bool ExpectFailure;
+        /// <summary>The intro card also shows the demo's first card (IF ... THEN ...): true when the new thing is a card.</summary>
+        public bool ShowCard;
     }
 }

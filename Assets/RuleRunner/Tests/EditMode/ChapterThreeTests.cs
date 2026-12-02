@@ -151,8 +151,8 @@ namespace RuleRunner.Tests
             Assert.AreEqual("3-1", LevelDatabase.All.First(l => l.Map.Contains(Vocabulary.Crumble)).Id);
             Assert.AreEqual("3-3", LevelDatabase.All.First(l => l.TwoFloors).Id);
             var t31 = LevelDatabase.Get("3-1").Guide.NewItems.Select(d => d.Title).ToList();
-            CollectionAssert.AreEqual(new[] { "NEW TILE: Cracked ground" }, t31);   // Turn gets its intro in chapter 2
-            Assert.AreEqual("NEW: Two floors", LevelDatabase.Get("3-3").Guide.NewItems[0].Title);
+            CollectionAssert.AreEqual(new[] { "NEW: CRACKED GROUND" }, t31);   // Turn gets its intro in chapter 2
+            Assert.AreEqual("NEW: TWO FLOORS", LevelDatabase.Get("3-3").Guide.NewItems[0].Title);
             Assert.IsTrue(LevelDatabase.Get("3-3").Guide.NewItems[0].Lower != null, "the two-floor demo has a lower floor");
         }
 
