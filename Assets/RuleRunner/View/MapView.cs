@@ -36,6 +36,9 @@ namespace RuleRunner.View
         Transform root;
         Transform marks;
         Transform highlight;
+        Transform sight;
+        /// <summary>The tiles of each floor (0 = Map, 1 = Lower or null), kept to know where its edge walls stand.</summary>
+        readonly string[] rows = new string[2];
         bool twoFloors;
 
         public int Length { get; private set; }
@@ -59,6 +62,8 @@ namespace RuleRunner.View
             marks.SetParent(root, false);
             Length = level.Map.Length;
             twoFloors = level.TwoFloors;
+            rows[0] = level.Map;
+            rows[1] = twoFloors ? level.Lower : null;
 
             // Map edges count as high walls, one per floor. A floor that already ends in a high wall gets no extra
             // edge wall, so the wall is not drawn two tiles thick.
@@ -307,18 +312,66 @@ namespace RuleRunner.View
             highlight = new GameObject("Highlight").transform;
             highlight.SetParent(root, false);
             highlight.localPosition = new Vector3(0f, FloorY(floor), 0f);
-            var gold = new Color(0.96f, 0.77f, 0.26f);
-            const float w = 0.07f, top = 1.25f, bottom = -0.35f;
-            Shapes.Create(highlight, "L", Shapes.Square, gold, new Vector2(x - 0.47f, bottom), new Vector2(w, top - bottom), 9);
-            Shapes.Create(highlight, "R", Shapes.Square, gold, new Vector2(x + 0.47f, bottom), new Vector2(w, top - bottom), 9);
-            Shapes.Create(highlight, "T", Shapes.Square, gold, new Vector2(x, top - w), new Vector2(0.94f + w, w), 9);
-            Shapes.Create(highlight, "B", Shapes.Square, gold, new Vector2(x, bottom), new Vector2(0.94f + w, w), 9);
+            Frame(highlight, x, new Color(0.96f, 0.77f, 0.26f));
         }
 
         public void ClearHighlight()
         {
             if (highlight) Destroy(highlight.gameObject);
             highlight = null;
+        }
+
+        const float FrameLine = 0.07f, FrameTop = 1.25f, FrameBottom = -0.35f;
+
+        static void Frame(Transform parent, int x, Color color)
+        {
+            const float w = FrameLine, top = FrameTop, bottom = FrameBottom;
+            Shapes.Create(parent, "L", Shapes.Square, color, new Vector2(x - 0.47f, bottom), new Vector2(w, top - bottom), 9);
+            Shapes.Create(parent, "R", Shapes.Square, color, new Vector2(x + 0.47f, bottom), new Vector2(w, top - bottom), 9);
+            Shapes.Create(parent, "T", Shapes.Square, color, new Vector2(x, top - w), new Vector2(0.94f + w, w), 9);
+            Shapes.Create(parent, "B", Shapes.Square, color, new Vector2(x, bottom), new Vector2(0.94f + w, w), 9);
+        }
+
+        /// <summary>
+        /// Where Ground 2 ahead is looking: a frame on that tile, in the color of the AND guide's second frame. With
+        /// ground to land on it gets a tick; without, the slash a card's NOT draws through its picture. x may be the
+        /// edge wall next to the map; further out there is nothing to frame, and no frame is drawn.
+        /// </summary>
+        public void ShowSight(int x, int floor, bool ground)
+        {
+            ClearSight();
+            if (!root || !Vocabulary.OnMapOrEdgeWall(rows[floor], x)) return;
+            sight = new GameObject("Sight").transform;
+            sight.SetParent(root, false);
+            sight.localPosition = new Vector3(0f, FloorY(floor), 0f);
+            Frame(sight, x, Palette.Sight);
+            if (ground)
+            {
+                // A tick over the frame: both strokes start at its lowest point.
+                var corner = new Vector2(x - 0.08f, FrameTop + 0.14f);
+                Stroke(sight, corner, 0.22f, 48f, Palette.Sight);
+                Stroke(sight, corner, 0.44f, -38f, Palette.Sight);
+            }
+            else
+            {
+                // Bottom left to top right, through the air over the tile.
+                var from = new Vector2(x - 0.34f, 0.08f);
+                var to = new Vector2(x + 0.34f, 1.12f);
+                Stroke(sight, from, (to - from).magnitude, -Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg, Palette.SightMiss);
+            }
+        }
+
+        public void ClearSight()
+        {
+            if (sight) Destroy(sight.gameObject);
+            sight = null;
+        }
+
+        /// <summary>A bar from a point, length long, turned by angle (0 is straight up, positive leans left).</summary>
+        static void Stroke(Transform parent, Vector2 from, float length, float angle, Color color)
+        {
+            var bar = Shapes.Create(parent, "Stroke", Shapes.Square, color, from, new Vector2(0.09f, length), 10);
+            bar.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         public void ClearMarks()

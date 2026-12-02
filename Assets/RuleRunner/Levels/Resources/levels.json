@@ -374,7 +374,7 @@
       "previousExpected": "pit",
       "hints": [
         "Pit ahead is true at every gap. What changes one tile further on?",
-        "Ground 2 ahead looks exactly where a Jump would land, past a gap or past a wall.",
+        "Equip Ground 2 ahead: its blue frame is where a Jump would land. At a wide gap the frame has no ground.",
         "IF NOT Ground 2 ahead THEN Big Jump, then IF NOT Ground ahead THEN Jump."
       ],
       "deathPit": [
@@ -386,7 +386,19 @@
       "newItems": [
         {
           "title": "NEW CARD: GROUND 2 AHEAD",
-          "line": "Looks two tiles ahead: exactly where a Jump lands.",
+          "line": "It looks at the tile a Jump lands on. Ground there: the card is true.",
+          "map": "ggpggg",
+          "start": 0,
+          "dir": 1,
+          "qi": 6,
+          "rules": [
+            "IF ground2 THEN jump"
+          ],
+          "steps": 2
+        },
+        {
+          "title": "NOT GROUND 2 AHEAD",
+          "line": "No ground there: a Jump would fall in. With NOT the card is true here.",
           "map": "gppgggg",
           "start": 0,
           "dir": 1,
@@ -394,7 +406,7 @@
           "rules": [
             "IF NOT ground2 THEN bigjump"
           ],
-          "steps": 3
+          "steps": 1
         }
       ]
     },

@@ -28,10 +28,37 @@ namespace RuleRunner.Core
             if (result.RanOutOfQi && !string.IsNullOrEmpty(g.QiLine))
                 return g.QiLine;
 
+            // What the frame on the map showed at the fall, every other failed run so the level's own lines still come up.
+            string sight = SightLine(rules, result);
+            if (sight.Length > 0 && failCount % 2 == 0) return sight;
+
             if (g.DeathLines.TryGetValue(result.Outcome, out var lines) && lines.Count > 0)
                 return lines[failCount % lines.Count];
             if (result.RanOutOfQi) return "You ran out of Energy before you ran out of course.";
             return Fallback.TryGetValue(result.Outcome, out var fb) ? fb[failCount % fb.Length] : "";
+        }
+
+        public const string SightQuietLine = "Ground 2 ahead saw no ground there (the slashed frame), so its card stayed quiet.";
+        public const string SightEarlyLine = "Ground 2 ahead was true there (the ticked frame): a Jump would land. The Big Jump went too far.";
+
+        /// <summary>
+        /// A fall that a plain Ground 2 ahead card (no NOT, no AND) explains, in the words of the frame on the map, or "".
+        /// Either the card was false where the player wanted it to act, and the runner walked in; or it was true, with
+        /// ground to land on, and its Big Jump carried the runner past that ground.
+        /// </summary>
+        public static string SightLine(IList<Rule> rules, RunResult result)
+        {
+            if (rules == null || result.Frames.Count == 0) return "";
+            if (result.Outcome != Outcome.Pit && result.Outcome != Outcome.Spike) return "";
+            bool Plain(Rule r) => !r.And && r.Condition == Condition.Ground2 && !r.Negate;
+            var last = result.Frames[result.Frames.Count - 1];
+            if (last.FiredRule >= 0)
+            {
+                var fired = rules[last.FiredRule];
+                return Plain(fired) && fired.Action == ActionType.BigJump ? SightEarlyLine : "";
+            }
+            bool walked = last.StarvedRule < 0 && last.HoldingRule < 0;
+            return walked && !last.GroundTwoAhead && rules.Any(Plain) ? SightQuietLine : "";
         }
 
         /// <summary>What a looping run is doing ("" when it did not loop).</summary>

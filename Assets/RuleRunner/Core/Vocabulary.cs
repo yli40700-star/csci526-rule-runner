@@ -37,6 +37,18 @@ namespace RuleRunner.Core
         public static bool IsWall(char c) => c == LowWall || c == HighWall;
 
         /// <summary>
+        /// True for a tile of the row, and for the one edge wall that stands next to each end of it. An end that is a
+        /// high wall already has no extra wall next to it (as MapView draws them). Further out there is nothing to show.
+        /// </summary>
+        public static bool OnMapOrEdgeWall(string row, int x)
+        {
+            if (string.IsNullOrEmpty(row)) return false;
+            int first = row[0] != HighWall ? -1 : 0;
+            int last = row[row.Length - 1] != HighWall ? row.Length : row.Length - 1;
+            return x >= first && x <= last;
+        }
+
+        /// <summary>
         /// Traps are up for 2 steps, then down for 2 steps.
         /// A Wait card costs 1 qi once and holds the runner until the trap ahead is down.
         /// </summary>

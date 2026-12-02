@@ -14,6 +14,9 @@ namespace RuleRunner.Core
         /// <summary>Floor at the start of the step: 0 = the level's Map (upper floor), 1 = Lower. Always 0 on one-row levels.</summary>
         public int FloorBefore;
 
+        /// <summary>What Ground 2 ahead saw at the start of the step: true when the tile two ahead can be stood on.</summary>
+        public bool GroundTwoAhead;
+
         public int X;
         public int Dir;
         public int Qi;

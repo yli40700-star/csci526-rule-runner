@@ -52,6 +52,8 @@ namespace RuleRunner.Core
                 StepFrame frame = recordFrames
                     ? new StepFrame { T = t, XBefore = x, DirBefore = dir, QiBefore = qi, FloorBefore = floor }
                     : null;
+                // Recorded here, on the floor and the map as they are now (cracked tiles may have gone), for the view.
+                if (frame != null) frame.GroundTwoAhead = Test(cells, Condition.Ground2, x, dir, t);
 
                 // 1. Pick the action: keep holding after a Wait while the trap ahead is up;
                 //    otherwise the first rule whose (possibly negated) condition holds

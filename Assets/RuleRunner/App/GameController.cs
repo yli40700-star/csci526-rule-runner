@@ -195,6 +195,7 @@ namespace RuleRunner.App
             introCard.Closed += OnIntroClosed;
             loadout.CardHover += PreviewCard;
             loadout.Changed += BindHeadCards;
+            loadout.Changed += UpdateSight;
             loadout.NotToggled += OnNotToggled;
             loadout.Changed += MaybeCoachNot;
             loadout.AndToggled += EndAndCoach;
@@ -462,7 +463,25 @@ namespace RuleRunner.App
             gameScreen.HideFloat();
             headCards.Clear();
             map.ClearHighlight();
+            UpdateSight();
         }
+
+        /// <summary>
+        /// While a card with Ground 2 ahead is equipped, the map frames the tile it looks at and says what is there:
+        /// here from the start tile, and in Play from every step of the run. Chapter levels only (the tutorial screens
+        /// draw their own frames).
+        /// </summary>
+        void UpdateSight()
+        {
+            if (level == null || playback != null) return;
+            bool on = UsesSight(loadout.Rules);
+            gameScreen.SetSightLegend(on);
+            if (!on) { map.ClearSight(); return; }
+            bool ground = Simulator.Test(level.Map.ToCharArray(), Condition.Ground2, level.Start, level.Dir, 0);
+            map.ShowSight(level.Start + 2 * level.Dir, 0, ground);
+        }
+
+        bool UsesSight(List<Rule> rules) => !level.Tutorial && rules.Exists(r => r.Uses(Condition.Ground2));
 
         void StopPlayback()
         {
@@ -475,10 +494,13 @@ namespace RuleRunner.App
             var hits = new int[rules.Count];
             var cells = level.Map.ToCharArray();
             bool firstFiring = true;
+            bool sight = UsesSight(rules);
             foreach (var f in result.Frames)
             {
                 float step = BaseStepSeconds / speed;
                 map.SetTime(f.T);
+                // The frame goes ahead of the runner step by step, and stays where the last step looked.
+                if (sight) map.ShowSight(f.XBefore + 2 * f.DirBefore, f.FloorBefore, f.GroundTwoAhead);
                 loadout.HighlightRule(f.FiredRule >= 0 ? f.FiredRule : f.HoldingRule, f.StarvedRule);
 
                 if (level.Tutorial && (f.FiredRule >= 0 || f.StarvedRule >= 0))
@@ -552,7 +574,11 @@ namespace RuleRunner.App
                 tutorial.DemoFinished();
                 yield break;
             }
-            if (result.Won) Saved.SetInt(ClearedKey + level.Id, 1);
+            if (result.Won)
+            {
+                Saved.SetInt(ClearedKey + level.Id, 1);
+                map.ClearSight();
+            }
             else if (level.Tutorial)
             {
                 // No popup and no words: rewind to the step before the fall and freeze there, with the X on

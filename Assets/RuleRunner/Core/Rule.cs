@@ -37,6 +37,9 @@ namespace RuleRunner.Core
         /// <summary>Qi paid each time the card fires: the action's cost, plus one for an AND card.</summary>
         public int Cost => Vocabulary.Cost(Action) + (And ? Vocabulary.AndExtraQi : 0);
 
+        /// <summary>True when either side of the card checks this condition.</summary>
+        public bool Uses(Condition c) => Condition == c || (And && Condition2 == c);
+
         public Rule Clone() =>
             And ? new Rule(Condition, Negate, Condition2, Negate2, Action) : new Rule(Condition, Negate, Action);
 
