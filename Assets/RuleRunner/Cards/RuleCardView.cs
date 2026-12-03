@@ -125,7 +125,7 @@ namespace RuleRunner.Cards
             card.condIcon = UIKit.Centered(ifRt, "Icon", new Vector2(0, 2f), Icons.Size);
             // The name sits a little above the section's bottom edge, so "+AND" on the divider never touches it.
             var condLabel = UIKit.Rect(ifRt, "Name", new Vector2(0, 0), new Vector2(1, 0), new Vector2(4, 5), new Vector2(-4, 23));
-            card.condText = UIKit.Label(condLabel, "Text", "", 14, TextAnchor.MiddleCenter);
+            card.condText = OneLineName(UIKit.Label(condLabel, "Text", "", NameSize, TextAnchor.MiddleCenter));
 
             // AND line, then the second condition (shown on an AND card).
             card.andRow = UIKit.TopStrip(root, "AndRow", 120f, 16f, 6f, 6f);
@@ -137,8 +137,8 @@ namespace RuleRunner.Cards
             UIKit.Label(if2Label, "Text", "AND", 14, TextAnchor.MiddleLeft, Theme.Qi, FontStyle.Bold);
             card.not2Chip = BuildNotChip(if2Label, () => card.ToggleNot2?.Invoke(card), out card.not2Button, out card.not2Ring, out card.not2Text, out card.not2Strike);
             card.cond2Icon = UIKit.Centered(if2Rt, "Icon", new Vector2(0, 2f), Icons.Size);
-            card.cond2Text = UIKit.Label(UIKit.Rect(if2Rt, "Name", new Vector2(0, 0), new Vector2(1, 0), new Vector2(4, 2), new Vector2(-4, 20)),
-                "Text", "", 14, TextAnchor.MiddleCenter);
+            card.cond2Text = OneLineName(UIKit.Label(UIKit.Rect(if2Rt, "Name", new Vector2(0, 0), new Vector2(1, 0), new Vector2(4, 2), new Vector2(-4, 20)),
+                "Text", "", NameSize, TextAnchor.MiddleCenter));
 
             // Divider.
             card.divider = UIKit.Panel(root, "Divider", Theme.Line, new Vector2(0, 1), new Vector2(1, 1), new Vector2(16, -124), new Vector2(-16, -123)).rectTransform;
@@ -162,10 +162,31 @@ namespace RuleRunner.Cards
             card.andChipText = UIKit.Label(card.andChipImage.transform, "Text", "+AND", 13, TextAnchor.MiddleCenter, Theme.Text, FontStyle.Bold);
         }
 
+        /// <summary>Size of a condition's name; a long one ("NOT Ground 2 ahead") shrinks to fit (OneLineName).</summary>
+        const int NameSize = 14;
+
+        /// <summary>
+        /// A condition's name stays on one line: with NOT in front some names are wider than the card, and a second line
+        /// ran into "+AND" and the THEN label. Best fit shrinks such a name to fit its row (down to 10) instead.
+        /// </summary>
+        static Text OneLineName(Text t)
+        {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 10;
+            t.resizeTextMaxSize = NameSize;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            return t;
+        }
+
         /// <summary>Height of the NOT switch and of the label row it sits in.</summary>
         const float NotChipHeight = 22f;
         /// <summary>"+AND" on the divider (the "AND x" in the AND line is a little lower, to fit that line).</summary>
-        static readonly Vector2 AndChipSize = new Vector2(54, 20);
+        static readonly Vector2 AndChipSize = new Vector2(54, 18);
+        /// <summary>
+        /// Centre of "+AND" below the card's top: the chip spans 118 to 136, a few pixels under the condition's name (which
+        /// ends at 115) and above the THEN diagram (from 136).
+        /// </summary>
+        const float AndChipY = 127f;
 
         /// <summary>A NOT switch at the right end of a section's label row (48 x NotChipHeight).</summary>
         static Image BuildNotChip(RectTransform labelRow, Action toggle, out Button button, out Image ring, out Text text, out Image strike)
@@ -244,11 +265,11 @@ namespace RuleRunner.Cards
             andChipImage.color = and ? Theme.Qi : Theme.Raised;
             andChipText.text = and ? "AND x" : "+AND";
             andChipText.color = and ? Theme.Background : Theme.Text;
-            // "+AND": right end of the divider (y 114 to 134), under the NOT switch and beside the THEN label.
+            // "+AND": right end of the divider (AndChipY), under the condition's name and beside the THEN label.
             // "AND x": centered in the AND line.
             var chipRt = andChipImage.rectTransform;
-            chipRt.sizeDelta = and ? new Vector2(AndChipSize.x, 18f) : AndChipSize;
-            chipRt.anchoredPosition = and ? new Vector2(0f, -128f) : new Vector2(CardSize.x / 2f - 8f - AndChipSize.x / 2f, -124f);
+            chipRt.sizeDelta = AndChipSize;
+            chipRt.anchoredPosition = and ? new Vector2(0f, -128f) : new Vector2(CardSize.x / 2f - 8f - AndChipSize.x / 2f, -AndChipY);
             andRow.gameObject.SetActive(and);
             cond2Area.gameObject.SetActive(and);
             if (and)
