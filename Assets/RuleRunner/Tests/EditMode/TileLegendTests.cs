@@ -44,7 +44,7 @@ namespace RuleRunner.Tests
         [TestCase("1-1", false, false)]
         [TestCase("1-3", false, false)]
         [TestCase("1-4", false, true)]
-        [TestCase("1-6", false, true)]
+        [TestCase("1-5", false, true)]
         [TestCase("2-1", false, false)]
         [TestCase("3-1", true, true)]
         public void ChapterLevelsListOnlyTheirOwnTiles(string id, bool cracked, bool orb)

@@ -14,11 +14,13 @@ namespace RuleRunner.Tests
         static string FirstLevelWith(System.Func<LevelDef, bool> has) =>
             LevelDatabase.All.Where(l => l.Playable && !l.Tutorial).First(has).Id;
 
+        // Chapter 1 starts with walls alone (and Pit ahead from the tutorial), brings Ground 2 ahead in 1-2, and offers
+        // Ground ahead again only in its final level; spikes wait for chapter 2.
         [TestCase(Condition.Pit, "1-1")]
-        [TestCase(Condition.Ground, "1-1")]
-        [TestCase(Condition.Spike, "1-1")]
+        [TestCase(Condition.Ground, "1-5")]
+        [TestCase(Condition.Spike, "2-1")]
         [TestCase(Condition.Wall, "1-1")]
-        [TestCase(Condition.Ground2, "1-3")]
+        [TestCase(Condition.Ground2, "1-2")]
         public void ConditionFirstAppears(Condition c, string level) =>
             Assert.AreEqual(level, FirstLevelWith(l => l.Conditions.Contains(c)));
 
@@ -38,11 +40,12 @@ namespace RuleRunner.Tests
         [Test]
         public void Chapter1TeachesEachNewThingUntilItIsCleared()
         {
-            // Six levels: low walls (1-1), Ground 2 ahead (1-3) and the Energy orb (1-4) arrive with intro cards that
-            // open until the level is cleared; the levels in between bring nothing new and open straight into play.
+            // Five levels: low walls (1-1), Ground 2 ahead (1-2) and the Energy orb (1-4) arrive with intro cards that
+            // open until the level is cleared; 1-3 (walls and gaps together) and the final 1-5 bring nothing new and open
+            // straight into play.
             var chapter = LevelDatabase.All.Where(l => l.Chapter == 1).ToList();
-            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-3", "1-4", "1-5", "1-6" }, chapter.Select(l => l.Id).ToArray());
-            var teaching = new[] { "1-1", "1-3", "1-4" };
+            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-3", "1-4", "1-5" }, chapter.Select(l => l.Id).ToArray());
+            var teaching = new[] { "1-1", "1-2", "1-4" };
             foreach (var l in chapter)
             {
                 bool teaches = teaching.Contains(l.Id);
@@ -86,7 +89,7 @@ namespace RuleRunner.Tests
         {
             // Chapter intro cards look like the tutorial popups: one new thing, a "NEW: ..." title and one short line.
             var withIntro = LevelDatabase.All.Where(l => !l.Tutorial && l.HasIntro).Select(l => l.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { "1-1", "1-3", "1-4", "2-2", "3-1", "3-3" }, withIntro);
+            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-4", "2-2", "3-1", "3-3" }, withIntro);
             foreach (var id in withIntro)
             {
                 var items = LevelDatabase.Get(id).Guide.NewItems;
@@ -97,7 +100,7 @@ namespace RuleRunner.Tests
                 Assert.IsTrue(!items[0].ShowCard || items[0].Rules.Count > 0, id + ": a card to show");
             }
             var withCard = withIntro.Where(id => LevelDatabase.Get(id).Guide.NewItems[0].ShowCard).ToArray();
-            CollectionAssert.AreEqual(new[] { "1-1", "1-3", "2-2" }, withCard, "the new cards; the rest are new tiles");
+            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "2-2" }, withCard, "the new cards; the rest are new tiles");
         }
 
         [Test]

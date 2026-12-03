@@ -74,10 +74,10 @@ namespace RuleRunner.Tests
         [Test]
         public void ABigJumpFromATrueGroundTwoCardSaysItWentTooFar()
         {
-            // The card most players tried first on 1-3: without NOT it is true at the start, where a Jump would land,
-            // and its Big Jump comes down in the next pit.
-            var level = LevelDatabase.Get("1-3");
-            var rules = Rule.ParseList(new[] { "IF ground2 THEN bigjump", "IF NOT ground THEN jump" });
+            // Ground 2 ahead without NOT on 1-2: it is true at the start, where a Jump would land past the narrow gap, and
+            // its Big Jump comes down in the wide gap after it.
+            var level = LevelDatabase.Get("1-2");
+            var rules = Rule.ParseList(new[] { "IF ground2 THEN bigjump", "IF pit THEN jump" });
             var result = Simulator.Run(level, rules);
             Assert.AreEqual(Outcome.Pit, result.Outcome);
             Assert.IsTrue(result.Frames.Last().GroundTwoAhead);
@@ -89,7 +89,9 @@ namespace RuleRunner.Tests
         [Test]
         public void AWalkIntoAPitNextToAFalseGroundTwoCardSaysItStayedQuiet()
         {
-            var level = LevelDatabase.Get("1-3");
+            // 1-2: the card Jumps the narrow gap, then stays quiet at the wide one (no ground two ahead), and the runner
+            // walks in.
+            var level = LevelDatabase.Get("1-2");
             var rules = Rule.ParseList(new[] { "IF ground2 THEN jump" });
             var result = Simulator.Run(level, rules);
             Assert.AreEqual(Outcome.Pit, result.Outcome);
@@ -100,12 +102,12 @@ namespace RuleRunner.Tests
         [Test]
         public void TheLinesAreOnlyForAPlainCardWithoutNot()
         {
-            var level = LevelDatabase.Get("1-3");
-            // With NOT the card is true at the wide gap; this run falls at the narrow one instead.
+            var level = LevelDatabase.Get("1-2");
+            // With NOT the card is false at the narrow gap (there is ground two ahead), and the runner walks into it.
             var negated = Rule.ParseList(new[] { "IF NOT ground2 THEN bigjump" });
             Assert.IsEmpty(GuideText.SightLine(negated, Simulator.Run(level, negated)));
             // No Ground 2 ahead card at all.
-            var none = Rule.ParseList(new[] { "IF wall THEN jump" });
+            var none = Rule.ParseList(new[] { "IF pit THEN jump" });
             Assert.IsEmpty(GuideText.SightLine(none, Simulator.Run(level, none)));
             // A winning run has nothing to explain.
             Assert.IsEmpty(GuideText.SightLine(level.Solution, Simulator.Run(level, level.Solution)));
@@ -114,8 +116,8 @@ namespace RuleRunner.Tests
         [Test]
         public void TheIntroShowsNotAtAWideGap()
         {
-            var demo = LevelDatabase.Get("1-3").Guide.NewItems.Single();
-            Assert.IsTrue(demo.Rules.All(r => r.Uses(Condition.Ground2) && r.Negate), "the card 1-3 needs: NOT Ground 2 ahead");
+            var demo = LevelDatabase.Get("1-2").Guide.NewItems.Single();
+            Assert.IsTrue(demo.Rules.All(r => r.Uses(Condition.Ground2) && r.Negate), "the card 1-2 needs: NOT Ground 2 ahead");
             var r = Simulator.Run(demo.Map, demo.Start, demo.Dir, demo.Qi, demo.Rules, true, demo.Steps, demo.Lower);
             Assert.IsFalse(r.Frames[0].GroundTwoAhead);
             Assert.AreEqual(ActionType.BigJump, r.Frames[0].Action);

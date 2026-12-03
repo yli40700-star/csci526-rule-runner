@@ -31,12 +31,11 @@ namespace RuleRunner.Tests
         }
 
         // Explicit table from the design doc, so a JSON edit cannot silently change the intent.
-        [TestCase("1-1", "timeout")]   // T4's Big Jump lands on the next wall
-        [TestCase("1-2", "pit")]       // 1-1's Jump clears the wall into the pit behind it
-        [TestCase("1-3", "pit")]       // 1-2's cards Jump the wide gap
-        [TestCase("1-4", "spike")]     // 1-3's Ground 2 card takes off a tile early
-        [TestCase("1-5", "spike")]     // 1-4's cards Jump the wall onto the spike behind it
-        [TestCase("1-6", "pit")]       // 1-5's cards Jump the wide gap
+        [TestCase("1-1", "timeout")]   // T4's card looks for pits: the runner walks into the first wall
+        [TestCase("1-2", "pit")]       // 1-1's card looks for walls: there are none, and the runner walks into the first gap
+        [TestCase("1-3", "timeout")]   // 1-2's cards have nothing for a wall with ground behind it
+        [TestCase("1-4", "pit")]       // 1-3's cards take off before the orb, fly over it and run out
+        [TestCase("1-5", "pit")]       // 1-4's cards Jump the second wall into the pit behind it
         [TestCase("2-0", "pit")]
         [TestCase("2-1", "timeout")]
         [TestCase("2-2", "timeout")]   // 2-1's cards try to jump the edge
@@ -58,7 +57,6 @@ namespace RuleRunner.Tests
         [TestCase("1-3", 1)]
         [TestCase("1-4", 1)]
         [TestCase("1-5", 1)]
-        [TestCase("1-6", 1)]
         [TestCase("2-0", 0)]
         [TestCase("2-1", 1)]   // chapter 2 leaves 1 Energy to spare
         [TestCase("2-2", 1)]

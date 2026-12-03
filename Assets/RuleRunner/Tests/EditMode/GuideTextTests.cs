@@ -46,7 +46,6 @@ namespace RuleRunner.Tests
         [TestCase("1-3")]
         [TestCase("1-4")]
         [TestCase("1-5")]
-        [TestCase("1-6")]
         public void PreviousSolutionLineIsUsedInChapter1(string id)
         {
             // Every chapter 1 level answers the cards that cleared the level before it with its own line.
@@ -76,12 +75,27 @@ namespace RuleRunner.Tests
         }
 
         [Test]
+        public void StuckOutOfEnergyUsesQiLine()
+        {
+            // 1-1 with Big Jumps: at the second wall 1 Energy is left, the card cannot pay, and the runner walks into the
+            // wall and stays there. The line is about the Energy, every time, not about the wall.
+            var level = LevelDatabase.Get("1-1");
+            var rules = Rule.ParseList(new[] { "IF wall THEN bigjump" });
+            var result = Simulator.Run(level, rules);
+            Assert.AreEqual(Outcome.Timeout, result.Outcome);
+            Assert.IsTrue(result.RanOutOfQi);
+            Assert.AreEqual(level.Guide.QiLine, GuideText.DeathLine(level, rules, result, 0));
+            Assert.AreEqual(level.Guide.QiLine, GuideText.DeathLine(level, rules, result, 1));
+        }
+
+        [Test]
         public void LinesRotateWithFailCount()
         {
-            var level = LevelDatabase.Get("1-4");
-            var rules = Rule.ParseList(new[] { "IF NOT ground THEN jump" });
+            // 1-2 has two lines for a fall; one Jump for every gap falls into the first wide one.
+            var level = LevelDatabase.Get("1-2");
+            var rules = Rule.ParseList(new[] { "IF pit THEN jump" });
             var result = Simulator.Run(level, rules);
-            Assert.AreEqual(Outcome.Spike, result.Outcome);
+            Assert.AreEqual(Outcome.Pit, result.Outcome);
             var first = GuideText.DeathLine(level, rules, result, 0);
             var second = GuideText.DeathLine(level, rules, result, 1);
             Assert.AreNotEqual(first, second);

@@ -22,6 +22,10 @@ namespace RuleRunner.Core
 
             if (!string.IsNullOrEmpty(g.PreviousLine) && SameRules(rules, level.PreviousSolution))
                 return g.PreviousLine;
+            // A card that could not pay explains the run first, also when the runner then walked into a wall and got stuck
+            // there: the wall is not what went wrong.
+            if (result.RanOutOfQi && !string.IsNullOrEmpty(g.QiLine))
+                return g.QiLine;
             // A run stopped early because it would repeat forever says why. Every such run is a timeout, so on a level
             // with its own timeout lines the two take turns: the general reason first, then the level's own hint.
             string loop = LoopLine(level, result);
@@ -31,8 +35,6 @@ namespace RuleRunner.Core
                     return loop;
                 return own[(failCount / 2) % own.Count];
             }
-            if (result.RanOutOfQi && !string.IsNullOrEmpty(g.QiLine))
-                return g.QiLine;
 
             // What the frame on the map showed at the fall, every other failed run so the level's own lines still come up.
             string sight = SightLine(rules, result);

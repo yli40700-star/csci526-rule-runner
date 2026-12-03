@@ -517,6 +517,9 @@ namespace RuleRunner.App
                     firstFiring = false;
                 }
 
+                // The frame's Energy already counts an orb picked up at the end of the step: until the runner gets there, the
+                // pool shows what it had without it.
+                int qiBeforeOrb = f.CollectedOrb ? f.Qi - Vocabulary.OrbQi : f.Qi;
                 if (f.FiredRule >= 0)
                 {
                     hits[f.FiredRule]++;
@@ -531,7 +534,7 @@ namespace RuleRunner.App
                     if (level.Tutorial && !level.HideQi && cost > 0)
                     {
                         // Spending Energy is shown: the Energy pool lights up and the runner waits a moment.
-                        loadout.SetQi(f.Qi, level.Qi);
+                        loadout.SetQi(qiBeforeOrb, level.Qi);
                         loadout.FlashEnergy(true, 0.9f / speed);
                         yield return new WaitForSeconds(0.9f / speed);
                     }
@@ -546,12 +549,22 @@ namespace RuleRunner.App
                     gameScreen.ShowFloat(cameraFitter.WorldToCanvasPoint(runner.HeadPosition, gameScreen.CanvasRect),
                         level.Tutorial ? "not enough Energy!" : "Card " + (f.StarvedRule + 1) + ": not enough Energy!", step * 1.2f);
                 }
-                loadout.SetQi(f.Qi, level.Qi);
+                loadout.SetQi(qiBeforeOrb, level.Qi);
                 gameScreen.Log(DescribeStep(f, rules), f.StarvedRule >= 0 ? new Color(1f, 0.6f, 0.6f) : (Color?)null);
 
                 if (f.Crumbled >= 0) map.Crumble(f.Crumbled, f.FloorBefore);   // the cracked tile gives way as the runner leaves it
                 yield return runner.PlayStep(f, step);
-                if (f.CollectedOrb) map.CollectOrb(f.X, f.Floor);
+                if (f.CollectedOrb)
+                {
+                    // The orb is picked up where the runner stands: it goes, the Energy pool fills up and lights, and "+2 Energy"
+                    // shows over the runner for a moment.
+                    map.CollectOrb(f.X, f.Floor);
+                    loadout.SetQi(f.Qi, level.Qi);
+                    loadout.FlashEnergy(true, 0.6f / speed);
+                    gameScreen.ShowFloat(cameraFitter.WorldToCanvasPoint(runner.HeadPosition, gameScreen.CanvasRect),
+                        "+" + Vocabulary.OrbQi + " Energy", 0.9f / speed);
+                    yield return new WaitForSeconds(0.3f / speed);
+                }
                 if (level.Tutorial)
                 {
                     headCards.Clear();

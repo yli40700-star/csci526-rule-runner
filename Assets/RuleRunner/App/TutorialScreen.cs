@@ -81,11 +81,15 @@ namespace RuleRunner.App
                 NotChip = true, NewOrder = true, Thens = new[] { "jump", "bigjump" }, Hint = "Order matters.",
                 Hints = new[] { "At the pit, watch the pointer: which card does it stop at?", "The Pit card is never read: card 1 acts first.",
                     "Move the Pit card to the front, so it is read first." } },
-            new Stage { Id = "T4", Map = "ggsgggppggf", Energy = 4, NewEnergy = true, Fast = true, NotChip = true, Reorder = true, NoBlink = true, Ifs = BaseIfs,
-                Thens = new[] { "jump", "bigjump" }, Cards = new[] { Cd("ground", "bigjump", true), Cd(null, null) },
-                Hint = "One card for every danger costs too much Energy. Does every danger need a Big Jump?",
-                Hints = new[] { "Watch the Energy bar: how much is left when you reach the pit?", "The spike only needs a normal Jump (1 Energy).",
-                    "Use the second card: Spike -> Jump, and move it to the front." } },
+            // T4 teaches Energy and nothing else: one card, its IF fixed (no NOT button), no order to think about. Its Big Jump
+            // spends 3 of the 4 Energy at the first pit and cannot pay at the second; every pit is narrow, and a Jump (1 each)
+            // clears all three.
+            new Stage { Id = "T4", Map = "ggpggpggpggf", Energy = 4, NewEnergy = true, Fast = true, LockIf = true, NoBlink = true, Ifs = BaseIfs,
+                Thens = new[] { "jump", "bigjump" }, Cards = new[] { Cd("pit", "bigjump") },
+                Hint = "A Big Jump costs 3 Energy, a Jump costs 1. Does every pit need a Big Jump?",
+                Hints = new[] { "Watch the Energy: how much does the first jump take, and how much is left at the next pit?",
+                    "Every pit here is one tile wide. A Jump clears it for 1 Energy; a Big Jump costs 3.",
+                    "Tap THEN on the card and pick Jump." } },
             // 2-0, the AND guide: watch an AND card at work, then the AND is taken off and the player puts it back.
             new Stage { Id = "2-0", Map = "gggpgggppgggpgggf", Energy = 6, Watch = true, NewAnd = true, AndChip = true,
                 Cards = new[] { CdAnd("pit", "ground2", true, "bigjump"), Cd("pit", "jump") },
@@ -183,6 +187,11 @@ namespace RuleRunner.App
         Image nextIcon, nextBg, energyGlow;
         Text energySpent, nextText, nextNote, lessonsTitle, lessonsNext;
         RectTransform runnerPanel, sideTop, sideLog, bottomRt, canvasTop;
+        // Energy you can watch go (T4 on): the pips in the runner panel, and the receipts stamped on the ground where a
+        // jump paid ("-3") or where a card could not pay ("needs 3"). The receipts last until the next run starts.
+        readonly List<RectTransform> energyPipRts = new List<RectTransform>();
+        RectTransform receiptLayer, pipLayer;
+        readonly List<(int tile, RectTransform rt)> receipts = new List<(int tile, RectTransform rt)>();
         bool nextReady;
         float nudgeX;
         readonly List<CardView> headViews = new List<CardView>(), bigViews = new List<CardView>();
@@ -212,9 +221,7 @@ namespace RuleRunner.App
         Action introOk;
 
         sealed class Particle { public RectTransform Rt; public Image Img; public float X, Y, Vx, Vy, Life; }
-        sealed class Float { public Text Txt; public float X, Y, Life, W, Vy; public Color C; }
         readonly List<Particle> parts = new List<Particle>();
-        readonly List<Float> floats = new List<Float>();
 
         // ---------- building ----------
 
@@ -405,6 +412,7 @@ namespace RuleRunner.App
             Img(reader, Color.white, 0, UISprites.Triangle);
 
             canvasTop = N(stageRt, "CanvasTop", 0, 0, W, Hh);
+            receiptLayer = N(canvasTop, "Receipts", 0, 0, W, Hh);
             runnerRt = N(canvasTop, "Runner", 0, 0, 34, 34);
             runnerRt.pivot = new Vector2(0.5f, 0f);
             runnerImg = Img(runnerRt, CRunner);
@@ -435,6 +443,8 @@ namespace RuleRunner.App
             BuildTitle();
             TitleLayout(0f);
 
+            // Spent Energy pips fly over the page but under the picker and the intro cards (which open over a running ghost).
+            pipLayer = UIKit.Fill(root, "SpentPips");
             BuildPicker(root);
             BuildIntro(root);
             BuildNotIntro(root);
@@ -570,7 +580,7 @@ namespace RuleRunner.App
                 rt.sizeDelta = new Vector2(W, Hh);
                 rt.localScale = Vector3.one * S;
             }
-            mapLayer.sizeDelta = fx.sizeDelta = new Vector2(W, Hh);
+            mapLayer.sizeDelta = fx.sizeDelta = receiptLayer.sizeDelta = new Vector2(W, Hh);
             rx += OffX - oldOff;
             if (map.Length > 0) BuildMap();
 
@@ -1096,23 +1106,110 @@ namespace RuleRunner.App
 
         // ---------- Energy ----------
 
-        void RenderEnergy()
+        /// <param name="shortTo">A card that cannot pay costs this much: the pips it is short of (from what is left up to
+        /// its cost) are drawn red.</param>
+        void RenderEnergy(int shortTo = 0)
         {
-            // In the runner panel, as in the chapters: what is left of the pool, and one pip per Energy (eight to a row).
+            // In the runner panel, as in the chapters: what is left of the pool, and one pip per Energy. Up to ten pips are
+            // big (one or two rows), so a pip that is spent is easy to see go; more get the chapters' small ones, eight a row.
             int? max = St.Energy;
             energyBox.gameObject.SetActive(max.HasValue);
+            energyPipRts.Clear();
             if (!max.HasValue) return;
-            int left = Mathf.Max(0, energy ?? 0);
-            energyValue.text = left + " / " + max.Value;
+            int n = max.Value, left = Mathf.Max(0, energy ?? 0);
+            energyValue.text = left + " / " + n;
             UIKit.DestroyChildren(energyPips);
-            const float size = 11f, gap = 3f;
-            const int perRow = 8;
-            for (int i = 0; i < max.Value; i++)
+            bool big = n <= 10;
+            int perRow = big ? (n <= 5 ? n : (n + 1) / 2) : 8;
+            float gap = big ? 5f : 3f;
+            float size = big ? Mathf.Min(20f, (energyPips.sizeDelta.x - (perRow - 1) * gap) / Mathf.Max(1, perRow)) : 11f;
+            int rows = (n + perRow - 1) / Mathf.Max(1, perRow);
+            float y0 = big ? Mathf.Max(0f, (energyPips.sizeDelta.y - (rows * size + (rows - 1) * gap)) / 2f) : 0f;
+            for (int i = 0; i < n; i++)
             {
-                int row = i / perRow, col = i % perRow, inRow = Mathf.Min(perRow, max.Value - row * perRow);
+                int row = i / perRow, col = i % perRow, inRow = Mathf.Min(perRow, n - row * perRow);
                 float x = (energyPips.sizeDelta.x - (inRow * size + (inRow - 1) * gap)) / 2f + col * (size + gap);
-                Img(N(energyPips, "Pip", x, row * (size + gap), size, size), i < left ? CQi : CRaised, 0, UISprites.Circle);
+                var c = i < left ? CQi : i < shortTo ? CRed : CRaised;
+                energyPipRts.Add(Img(N(energyPips, "Pip", x, y0 + row * (size + gap), size, size), c, 0, UISprites.Circle).rectTransform);
             }
+        }
+
+        /// <summary>A receipt stamped on the ground tile a card acted from: "-3" in Energy colour, "needs 3" in red.</summary>
+        RectTransform AddReceipt(int tile, string text, Color c)
+        {
+            var rt = N(receiptLayer, "Receipt", 0, 0, 10, 22);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            Img(rt, CBg.WithAlpha(0.88f), 11f);
+            FillRing(rt, c, 2f);
+            var t = Txt(rt, "T", 0, 0, 10, 22, text, text.Length > 3 ? 13 : 16, c, TextAnchor.MiddleCenter, true);
+            float w = Mathf.Max(40f, t.preferredWidth + 16f);
+            rt.sizeDelta = new Vector2(w, 22);
+            t.rectTransform.sizeDelta = new Vector2(w, 22);
+            receipts.Add((tile, rt));
+            PlaceReceipt(tile, rt);
+            return rt;
+        }
+
+        /// <summary>A receipt sits in the middle of its ground tile (the map moves when the page is laid out again).</summary>
+        void PlaceReceipt(int tile, RectTransform rt) => rt.anchoredPosition = new Vector2(OffX + tile * T + T / 2, -(GY + T / 2));
+
+        void ClearReceipts()
+        {
+            foreach (var (_, rt) in receipts) if (rt) Destroy(rt.gameObject);
+            receipts.Clear();
+        }
+
+        /// <summary>
+        /// A jump pays: the pips it spends leave the runner panel one after another and fly to its receipt on the ground,
+        /// which counts them as they land (-1, -2, -3). Returns how long that takes in ms, so the runner can wait for it.
+        /// </summary>
+        float FlyPips(List<(Vector3 pos, float size)> from, RectTransform receipt, int spent)
+        {
+            const float flight = 420f, stagger = 80f;
+            var label = receipt.GetComponentInChildren<Text>();
+            if (from.Count == 0) return 0f;
+            receipt.gameObject.SetActive(false);
+            int landed = 0;
+            for (int i = 0; i < from.Count; i++)
+            {
+                int k = i;
+                StartCoroutine(FlyPip(pipLayer, from[i].pos, from[i].size, receipt, flight, k * stagger, () =>
+                {
+                    landed++;
+                    if (!receipt) return;
+                    receipt.gameObject.SetActive(true);
+                    if (label) label.text = "-" + (landed >= from.Count ? spent : landed);
+                    StartCoroutine(Pop(receipt));
+                }));
+            }
+            return flight + stagger * (from.Count - 1);
+        }
+
+        IEnumerator FlyPip(RectTransform layer, Vector3 a, float size, RectTransform to, float ms, float delay, Action onLand)
+        {
+            if (delay > 0) yield return Wait(delay);
+            var pip = N(layer, "SpentPip", 0, 0, size, size);
+            pip.pivot = new Vector2(0.5f, 0.5f);
+            flying.Add(pip.gameObject);
+            Img(pip, CQi, 0, UISprites.Circle);
+            pip.position = a;
+            float lift = 110f * layer.lossyScale.y;
+            for (float t = 0; t < ms / 1000f; t += Time.deltaTime)
+            {
+                float k = t / (ms / 1000f), e = k * k * (3f - 2f * k);
+                Vector3 b = to ? to.TransformPoint(to.rect.center) : a;
+                pip.position = Vector3.Lerp(a, b, e) + Vector3.up * Mathf.Sin(Mathf.PI * k) * lift;
+                pip.localScale = Vector3.one * Mathf.Lerp(1f, 0.7f, k);
+                yield return null;
+            }
+            flying.Remove(pip.gameObject);
+            Destroy(pip.gameObject);
+            onLand();
+        }
+
+        IEnumerator Pop(RectTransform rt)
+        {
+            yield return Tween(150, k => { if (rt) rt.localScale = Vector3.one * (1.4f - 0.4f * k); });
         }
 
         /// <summary>A card fired without enough Energy: the Energy block flashes red.</summary>
@@ -1139,8 +1236,11 @@ namespace RuleRunner.App
         /// until the cards change. An open hint keeps the banner: the ghost runs again with the same cards, and the warning
         /// must not push the hint away.
         /// </summary>
-        void ShowStarve(CardData card)
+        void ShowStarve(CardData card, int x)
         {
+            // The pips the card is short of turn red, and the ground it stood on gets a red receipt with the price.
+            RenderEnergy(CostOf(card));
+            AddReceipt(x, "needs " + CostOf(card), CRed);
             StartCoroutine(FlashEnergy());
             if (hintsShown > 0) return;
             ShowBanner("Not enough Energy: " + Name[card.Then] + " needs " + CostOf(card) + ", only " + energy.GetValueOrDefault() + " left.", CRed);
@@ -1185,6 +1285,7 @@ namespace RuleRunner.App
         IEnumerator RunOnce()
         {
             ResetRunner();
+            ClearReceipts();
             energy = St.Energy;
             RenderEnergy();
             int x = 0;
@@ -1199,7 +1300,7 @@ namespace RuleRunner.App
                 beam = (x + 1, fire >= 0);
                 if (cards.Count > 1 && fire >= 0)
                 {
-                    yield return ReadInOrder(fire, ahead, ahead2, starved);
+                    yield return ReadInOrder(fire, ahead, ahead2, starved, x);
                 }
                 else if (fire >= 0)
                 {
@@ -1207,7 +1308,7 @@ namespace RuleRunner.App
                     if (cards[fire].And) { hl2 = x + 2; SecState(headViews[fire], "if2", "lit"); }
                     SecState(headViews[fire], "if", "lit");
                     yield return Wait(slow ? 700 : Ms(260, 180));
-                    if (starved) { SecState(headViews[fire], "then", "starve"); ShowStarve(cards[fire]); }
+                    if (starved) { SecState(headViews[fire], "then", "starve"); ShowStarve(cards[fire], x); }
                     else SecState(headViews[fire], "then", "lit");
                     yield return Wait(starved ? 1600 : slow ? 450 : Ms(160, 120));
                 }
@@ -1216,17 +1317,27 @@ namespace RuleRunner.App
                 string act = fire >= 0 && !starved ? cards[fire].Then : "walk";
                 if (energy.HasValue && act != "walk")
                 {
-                    int spent = CostOf(cards[fire]);
+                    int spent = CostOf(cards[fire]), before = energy.Value;
+                    // Where the spent pips are now (the rightmost lit ones, the last one first), before they go grey.
+                    var root = (RectTransform)transform;
+                    var starts = new List<(Vector3 pos, float size)>();
+                    for (int k = before - 1; k >= Mathf.Max(0, before - spent); k--)
+                    {
+                        if (k >= energyPipRts.Count || !energyPipRts[k]) continue;
+                        var p = energyPipRts[k];
+                        starts.Add((p.TransformPoint(p.rect.center), p.rect.width * p.lossyScale.x / root.lossyScale.x));
+                    }
                     energy -= spent;
                     RenderEnergy();
-                    AddFloat(rx, GY - 60, "-" + spent);
-                    // The Energy block lights up, shows what was spent, and the runner waits a moment.
+                    // The spent pips fly from the runner panel to a receipt on the ground the runner takes off from.
+                    float flyMs = FlyPips(starts, AddReceipt(x, "-" + spent, CQi), spent);
+                    // The Energy block lights up, shows what was spent, and the runner waits until the pips have landed.
                     energySpent.text = "-" + spent;
                     energyBox.localScale = Vector3.one * 1.12f;
                     energyGlow.color = CQi.WithAlpha(0.22f);
                     var cardCost = fire >= 0 && fire < headViews.Count ? headViews[fire].BandCost : null;
                     if (cardCost) foreach (Transform pip in cardCost) pip.localScale = Vector3.one * 1.5f;
-                    yield return Wait(Ms(900, 550));
+                    yield return Wait(Mathf.Max(Ms(900, 550), flyMs + 150));
                     energyBox.localScale = Vector3.one;
                     energyGlow.color = CQi.WithAlpha(0f);
                     energySpent.text = "";
@@ -1267,7 +1378,7 @@ namespace RuleRunner.App
 
         // Several cards: every check starts with all cards grey. A pointer moves from the left card to the right one;
         // each card it reaches gets a red cross (no match) or a gold tick (match). At the first tick it stops.
-        IEnumerator ReadInOrder(int fire, char ahead, char ahead2, bool starved)
+        IEnumerator ReadInOrder(int fire, char ahead, char ahead2, bool starved, int x)
         {
             foreach (var v in headViews) { CardState(v, "unread"); SetBadge(v, null); }
             reader.gameObject.SetActive(true);
@@ -1289,7 +1400,7 @@ namespace RuleRunner.App
                     if (starved)
                     {
                         SecState(headViews[i], "then", "starve");
-                        ShowStarve(cards[i]);
+                        ShowStarve(cards[i], x);
                         yield return Wait(1600);
                         yield break;
                     }
@@ -1384,7 +1495,7 @@ namespace RuleRunner.App
             if (s.NoBlink) return;
             IEnumerable<string> partsList;
             if (s.Locked) partsList = new[] { "0:move" };
-            else if (s.LockIf) partsList = done.Contains("0:move") ? new[] { "0:then" } : new[] { "0:move" };
+            else if (s.LockIf) partsList = s.Reorder && !done.Contains("0:move") ? new[] { "0:move" } : new[] { "0:then" };
             else
             {
                 int empty = cards.FindIndex(c => !c.Complete);
@@ -1459,7 +1570,7 @@ namespace RuleRunner.App
 
         void ShowNext() => SetNext(true);
 
-        // ---------- particles and floating text ----------
+        // ---------- particles ----------
 
         void Burst(float x, float y, Color c, int n)
         {
@@ -1469,14 +1580,6 @@ namespace RuleRunner.App
                 var img = Box(fx, "P", 0, 0, 6, 6, c);
                 parts.Add(new Particle { Rt = img.rectTransform, Img = img, X = x, Y = y, Vx = Mathf.Cos(a) * v, Vy = Mathf.Sin(a) * v - 3, Life = 1 });
             }
-        }
-
-        void AddFloat(float x, float y, string text) => AddFloat(x, y, text, CQi, 80, 22, 1f, 0.8f);
-
-        void AddFloat(float x, float y, string text, Color c, float w, int size, float life, float vy)
-        {
-            var t = Txt(fx, "F", 0, 0, w, 26, text, size, c, TextAnchor.MiddleCenter, true);
-            floats.Add(new Float { Txt = t, X = x, Y = y, Life = life, W = w, C = c, Vy = vy });
         }
 
         // ---------- the lessons (where the chapters have the run log) ----------
@@ -1537,13 +1640,15 @@ namespace RuleRunner.App
             UIKit.DestroyChildren(pickerGrid);
             string cur = kind == "then" ? card.Then : kind == "if2" ? If2Key(card) : card.Not && !s.NotChip ? "not" + card.If : card.If;
             var keys = kind == "if" ? s.Ifs : kind == "if2" ? s.If2s : s.Thens;
+            // With Energy, a THEN option shows its price: one pip per Energy and the number in words under them.
+            bool hasCost = kind == "then" && s.Energy.HasValue;
+            float optH = hasCost ? 100 : 84;
             for (int k = 0; k < keys.Length; k++)
             {
                 string key = keys[k];
-                var opt = N(pickerGrid, "Opt", k * 120, 0, 110, 84);
+                var opt = N(pickerGrid, "Opt", k * 120, 0, 110, optH);
                 Img(opt, cur == key ? H(0x3f4a62) : CSurface2, 12f).raycastTarget = true;
-                if (cur == key) Ring(opt, "Sel", 0, 0, 110, 84, CGold, 2f);
-                bool hasCost = kind == "then" && s.Energy.HasValue;
+                if (cur == key) Ring(opt, "Sel", 0, 0, 110, optH, CGold, 2f);
                 Diagram(opt, (110 - 84) / 2f, hasCost ? 6 : 12, 84, 40, kind == "then" ? "then" : "if", key, false);
                 Txt(opt, "Name", 0, hasCost ? 46 : 54, 110, 16, Name[key], 12, CText, TextAnchor.MiddleCenter, true);
                 if (hasCost)
@@ -1551,6 +1656,7 @@ namespace RuleRunner.App
                     int c = Cost[key] + (card.And ? 1 : 0);
                     var pr = N(opt, "Cost", (110 - (c * 12 - 3)) / 2f, 66, c * 12 - 3, 9);
                     Pips(pr, c, 9, false);
+                    Txt(opt, "CostText", 0, 79, 110, 15, c + " Energy", 12, CQi, TextAnchor.MiddleCenter, true);
                 }
                 if (s.PulseOpt == key && cur != key) AddPulse(opt, 12f);
                 Btn(opt, () => { ClosePicker(); Choose(i, kind, key); });
@@ -1558,10 +1664,10 @@ namespace RuleRunner.App
             float gw = keys.Length * 120 - 10;
             float bw = Mathf.Max(gw + 36, 200);
             var box = (RectTransform)pickTitle.transform.parent;
-            box.sizeDelta = new Vector2(bw, 48 + 84 + 12 + 31 + 14);
+            box.sizeDelta = new Vector2(bw, 48 + optH + 12 + 31 + 14);
             pickerGrid.anchoredPosition = new Vector2((bw - gw) / 2f, -48);
             var cancel = box.Find("Cancel") as RectTransform;
-            cancel.anchoredPosition = new Vector2((bw - 72) / 2f, -(48 + 84 + 12));
+            cancel.anchoredPosition = new Vector2((bw - 72) / 2f, -(48 + optH + 12));
             pickerRoot.gameObject.SetActive(true);
             pickerRoot.SetAsLastSibling();
         }
@@ -1691,6 +1797,7 @@ namespace RuleRunner.App
             // A copy still in the air would stay where it was stopped.
             foreach (var f in flying) if (f) Destroy(f);
             flying.Clear();
+            ClearReceipts();
             shakeX = 0;
             energyBox.localScale = Vector3.one;
             // The cards changed: the Energy warning no longer applies. (It is only shown while no hint is open.)
@@ -1753,6 +1860,7 @@ namespace RuleRunner.App
             stage = i;
             foreach (var p in parts) Destroy(p.Rt.gameObject);
             parts.Clear();
+            ClearReceipts();
             map = s.Map;
             cards = s.Cards.Select(c => c.Copy()).ToList();
             ghost = !s.Watch;
@@ -1976,9 +2084,20 @@ namespace RuleRunner.App
         }
 
         void ShowEnergyIntro(Action onOk) => ShowIntro("NEW: ENERGY",
-            // Two loadout cards whose Energy pips (top right of each card) show the costs, Jump 1 and Big Jump 3, framed in gold.
-            h => IntroCardOf(h, Cd("pit", "jump"), 1, markCost: true), h => IntroCardOf(h, Cd("pit", "bigjump"), 2, markCost: true), "",
-            "Every action costs <b><color=#4fd6e8>Energy</color></b>.", onOk);
+            // Two loadout cards whose Energy pips (top right of each card) show the costs, Jump 1 and Big Jump 3, framed in
+            // gold, with the price in words under each card.
+            h => EnergyIntroCard(h, Cd("pit", "jump"), 1), h => EnergyIntroCard(h, Cd("pit", "bigjump"), 2), "",
+            "Every jump costs <b><color=#4fd6e8>Energy</color></b>. Walking is free.\n" +
+            "A card that can't pay does nothing, and the runner just walks.", onOk);
+
+        /// <summary>T4's intro card: the loadout card with its cost framed, and what it costs in words under it.</summary>
+        void EnergyIntroCard(RectTransform holder, CardData card, int n)
+        {
+            IntroCardOf(holder, card, n, markCost: true);
+            float h = holder.sizeDelta.y;
+            Txt(holder, "Price", -20, h + 8, 150, 18, Name[card.Then] + ": " + CostOf(card) + " Energy", 14, CQi, TextAnchor.MiddleCenter, true);
+            holder.sizeDelta = new Vector2(110, h + 30);
+        }
 
         void ShowAndIntro(Action onOk) => ShowIntro("NEW: AND",
             h => IntroCardOf(h, Cd("pit", "bigjump")), h => IntroCardOf(h, CdAnd("pit", "ground2", true, "bigjump")), "->",
@@ -2242,6 +2361,8 @@ namespace RuleRunner.App
             }
             for (int i = used; i < beamDashes.Count; i++) beamDashes[i].gameObject.SetActive(false);
 
+            foreach (var (tile, rt) in receipts) if (rt) PlaceReceipt(tile, rt);
+
             markA.gameObject.SetActive(mark.HasValue);
             markB.gameObject.SetActive(mark.HasValue);
             if (mark.HasValue)
@@ -2269,14 +2390,6 @@ namespace RuleRunner.App
                 if (p.Life <= 0) { Destroy(p.Rt.gameObject); parts.RemoveAt(i); continue; }
                 p.Rt.anchoredPosition = new Vector2(p.X - 3, -(p.Y - 3));
                 p.Img.color = p.Img.color.WithAlpha(p.Life);
-            }
-            for (int i = floats.Count - 1; i >= 0; i--)
-            {
-                var f = floats[i];
-                f.Y -= f.Vy; f.Life -= 0.015f;
-                if (f.Life <= 0) { Destroy(f.Txt.gameObject); floats.RemoveAt(i); continue; }
-                f.Txt.rectTransform.anchoredPosition = new Vector2(f.X - f.W / 2, -(f.Y - 20));
-                f.Txt.color = f.C.WithAlpha(Mathf.Min(1f, f.Life));
             }
 
             // The cards ride just above the runner's head (the chapters' tile size leaves no room above a jump, so a jump

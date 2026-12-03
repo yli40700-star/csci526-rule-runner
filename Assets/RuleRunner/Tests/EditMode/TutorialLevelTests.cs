@@ -91,17 +91,21 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void EnergyIsHiddenUntilT4AndOneCardCannotDoItAll()
+        public void EnergyIsHiddenUntilT4AndItsBigJumpCostsTooMuch()
         {
             foreach (var l in LevelDatabase.All.Where(l => l.Tutorial && l.Chapter == 0))
                 Assert.AreEqual(l.Id != "T4", l.HideQi, l.Id);
             var t4 = LevelDatabase.Get("T4");
+            // T4 is about Energy alone: one card with its IF fixed, so there is no card order to think about.
+            Assert.AreEqual(1, t4.Slots);
+            Assert.AreEqual(1, t4.StartCards.Count);
+            Assert.IsTrue(t4.LockConditions);
             var r = Simulator.Run(t4, t4.StartCards);
             Assert.IsTrue(r.RanOutOfQi, "T4's first run fails because Energy runs out");
             Assert.AreEqual(Outcome.Pit, r.Outcome);
-            var report = LevelAnalyzer.Analyze(t4);
-            Assert.Greater(report.WinningCombinations, 0);
-            Assert.AreEqual(2, report.MinRules, "no single card clears T4");
+            // Every pit is narrow: the same card with a Jump instead of a Big Jump clears them all.
+            CollectionAssert.AreEqual(new List<Rule> { WithAction(t4.StartCards[0], ActionType.Jump) }, t4.Solution);
+            Assert.AreEqual(1, LevelAnalyzer.Analyze(t4).MinRules, "one card is enough once it costs less");
             Assert.IsEmpty(t4.Blink, "T4 leaves the player to work it out");
         }
 
@@ -110,7 +114,7 @@ namespace RuleRunner.Tests
         {
             var g = LevelDatabase.Get("2-0");
             Assert.IsTrue(g.Tutorial && g.AllowAnd, "2-0 is the AND guide, played in the tutorial screen");
-            Assert.AreEqual("2-0", LevelDatabase.Next(LevelDatabase.Get("1-6")).Id, "chapter 2 starts with its guide");
+            Assert.AreEqual("2-0", LevelDatabase.Next(LevelDatabase.Get("1-5")).Id, "chapter 2 starts with its guide");
             Assert.AreEqual("2-0", LevelDatabase.All.First(l => l.AllowAnd).Id, "AND is taught in the guide first");
             var start = Simulator.Run(g, g.StartCards);
             Assert.IsFalse(start.Won);
