@@ -101,6 +101,19 @@ namespace RuleRunner.Levels
             return null;
         }
 
+        /// <summary>
+        /// The level the level list marks NEXT: the first playable level after the furthest one cleared, so a player
+        /// who skipped the tutorial is sent on, not back to T1. With nothing cleared, or everything after the furthest
+        /// clear done, the first playable level not cleared yet. Null when every level is cleared.
+        /// </summary>
+        public static LevelDef NextToPlay(System.Func<string, bool> isCleared)
+        {
+            var playable = All.Where(l => l.Playable).ToList();
+            int furthest = playable.FindLastIndex(l => isCleared(l.Id));
+            return playable.Skip(furthest + 1).FirstOrDefault(l => !isCleared(l.Id))
+                ?? playable.FirstOrDefault(l => !isCleared(l.Id));
+        }
+
         /// <summary>Position of the level in levels.json, or -1.</summary>
         public static int IndexOf(LevelDef level)
         {

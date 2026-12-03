@@ -93,14 +93,14 @@ namespace RuleRunner.UI
             moreHint.gameObject.SetActive(overflow && scroll.verticalNormalizedPosition > 0.02f);
         }
 
-        /// <summary>The first playable level not cleared yet: it pulses and says NEXT, so nobody wonders where to go on.</summary>
+        /// <summary>The level to play next (LevelDatabase.NextToPlay): it pulses and says NEXT, so nobody wonders where to go on.</summary>
         string nextId;
 
         void Refresh()
         {
             UIKit.DestroyChildren(chapters);
             chapterHeads.Clear();
-            nextId = LevelDatabase.All.FirstOrDefault(l => l.Playable && !isCleared(l.Id))?.Id;
+            nextId = LevelDatabase.NextToPlay(isCleared)?.Id;
             foreach (var group in LevelDatabase.All.GroupBy(l => l.Chapter))
             {
                 var head = UIKit.Rect(chapters, "Chapter " + group.Key, Vector2.zero, Vector2.one);

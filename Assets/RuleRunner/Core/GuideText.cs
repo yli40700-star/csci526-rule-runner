@@ -22,9 +22,15 @@ namespace RuleRunner.Core
 
             if (!string.IsNullOrEmpty(g.PreviousLine) && SameRules(rules, level.PreviousSolution))
                 return g.PreviousLine;
-            // A run stopped early because it would repeat forever says why, before any other line.
+            // A run stopped early because it would repeat forever says why. Every such run is a timeout, so on a level
+            // with its own timeout lines the two take turns: the general reason first, then the level's own hint.
             string loop = LoopLine(level, result);
-            if (loop.Length > 0) return loop;
+            if (loop.Length > 0)
+            {
+                if (failCount % 2 == 0 || !g.DeathLines.TryGetValue(Outcome.Timeout, out var own) || own.Count == 0)
+                    return loop;
+                return own[(failCount / 2) % own.Count];
+            }
             if (result.RanOutOfQi && !string.IsNullOrEmpty(g.QiLine))
                 return g.QiLine;
 

@@ -89,6 +89,42 @@ namespace RuleRunner.Tests
         }
 
         [Test]
+        public void StuckRunTakesTurnsWithTheLevelsOwnTimeoutLines()
+        {
+            // Every timeout now stops early as a loop. The general reason comes first, then the level's own lines.
+            var level = LevelDatabase.Get("3-3");
+            var none = new List<Rule>();
+            var result = Simulator.Run(level, none);
+            Assert.AreEqual(Outcome.Timeout, result.Outcome);
+            Assert.AreNotEqual(LoopKind.None, result.Loop);
+            var own = level.Guide.DeathLines[Outcome.Timeout];
+            Assert.AreEqual(GuideText.LoopLine(level, result), GuideText.DeathLine(level, none, result, 0));
+            Assert.AreEqual(own[0], GuideText.DeathLine(level, none, result, 1));
+            Assert.AreEqual(GuideText.LoopLine(level, result), GuideText.DeathLine(level, none, result, 2));
+            Assert.AreEqual(own[1 % own.Count], GuideText.DeathLine(level, none, result, 3));
+        }
+
+        [Test]
+        public void StuckRunWithoutOwnTimeoutLinesKeepsTheLoopLine()
+        {
+            var level = new LevelDef { Id = "x", Map = "gwgf", Qi = 0 };
+            var none = new List<Rule>();
+            var result = Simulator.Run(level, none);
+            Assert.AreEqual(GuideText.LoopLine(level, result), GuideText.DeathLine(level, none, result, 1));
+        }
+
+        [Test]
+        public void NextLevelFollowsTheFurthestClear()
+        {
+            Assert.AreEqual("T1", LevelDatabase.NextToPlay(id => false).Id, "nothing cleared yet");
+            Assert.AreEqual("1-2", LevelDatabase.NextToPlay(id => id == "1-1").Id, "tutorial skipped, 1-1 cleared");
+            Assert.AreEqual("T3", LevelDatabase.NextToPlay(id => id == "T1" || id == "T2").Id);
+            var last = LevelDatabase.All.Last(l => l.Playable).Id;
+            Assert.AreEqual("T1", LevelDatabase.NextToPlay(id => id == last).Id, "nothing after the last level: back to the first gap");
+            Assert.IsNull(LevelDatabase.NextToPlay(id => true), "everything cleared");
+        }
+
+        [Test]
         public void WinHasNoLine()
         {
             var level = LevelDatabase.Get("1-1");
