@@ -69,6 +69,11 @@ namespace RuleRunner.App
         LevelDef level;
         readonly Dictionary<string, List<Rule>> rulesByLevel = new Dictionary<string, List<Rule>>();
         Coroutine playback;
+        /// <summary>
+        /// After a failed run the cards stay editable, and the first change does what "Edit cards" does (the failed
+        /// card goes away, the runner goes back to the start): playtesters clicked the cards first and nothing happened.
+        /// </summary>
+        bool editResetsRun;
         float speed = 1f;
         /// <summary>The first tutorial level's cards are playing once by themselves (not a player run).</summary>
         bool demoRun;
@@ -194,6 +199,7 @@ namespace RuleRunner.App
             gameScreen.HintRequested += () => { gameScreen.HideNudge(); ShowNextHint(); };
             introCard.Closed += OnIntroClosed;
             loadout.CardHover += PreviewCard;
+            loadout.Changed += ResetAfterFailedRun;   // first, so the other handlers see the reset run
             loadout.Changed += BindHeadCards;
             loadout.Changed += UpdateSight;
             loadout.NotToggled += OnNotToggled;
@@ -449,6 +455,7 @@ namespace RuleRunner.App
 
         void ResetRun()
         {
+            editResetsRun = false;
             StopPlayback();
             resultPopup.Hide();
             if (level == null) return;
@@ -644,7 +651,18 @@ namespace RuleRunner.App
             playback = null;
             resultPopup.Show(result, level, rules.Count, LevelDatabase.Next(level) != null);
             gameScreen.SetFailedCard(!result.Won);
+            if (!result.Won)
+            {
+                loadout.SetEditable(true);
+                editResetsRun = true;
+            }
             tutorial.RunFinished(result);
+        }
+
+        /// <summary>The first change to the cards after a failed run resets the run, as the "Edit cards" button does.</summary>
+        void ResetAfterFailedRun()
+        {
+            if (editResetsRun) ResetRun();
         }
 
         /// <summary>
