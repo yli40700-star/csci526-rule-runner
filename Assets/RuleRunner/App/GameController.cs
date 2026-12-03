@@ -553,7 +553,7 @@ namespace RuleRunner.App
             }
 
             loadout.HighlightRule(-1, -1);
-            if (!demoRun) gameScreen.Log("Result: " + Vocabulary.Describe(result.Outcome) + "  (Energy left " + result.QiLeft + ")",
+            if (!demoRun) gameScreen.Log("Result: " + Vocabulary.Describe(result) + "  (Energy left " + result.QiLeft + ")",
                 result.Won ? new Color(0.5f, 0.9f, 0.55f) : new Color(1f, 0.55f, 0.55f));
             yield return runner.PlayOutcome(result.Outcome, 0.7f);
 

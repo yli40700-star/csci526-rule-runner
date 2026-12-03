@@ -92,7 +92,7 @@ namespace RuleRunner.UI
             helpButton = help;
             Place(help.transform, new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(40, 40), new Vector2(1, 0.5f));
             hintButton = UIKit.Button(header.transform, "HintButton", "Hint", 16, Theme.Gold, () => HintRequested?.Invoke(), 10f);
-            Place(hintButton.transform, new Vector2(1, 0.5f), new Vector2(-62, 0), new Vector2(118, 40), new Vector2(1, 0.5f));
+            Place(hintButton.transform, new Vector2(1, 0.5f), new Vector2(-62, 0), new Vector2(HintButtonWidth, 40), new Vector2(1, 0.5f));
             UIKit.ButtonText(hintButton).color = Theme.Background;
             hintButton.gameObject.SetActive(false);
         }
@@ -398,8 +398,11 @@ namespace RuleRunner.UI
         public void SetHintButton(bool visible, int next, int total)
         {
             hintButton.gameObject.SetActive(visible);
-            UIKit.ButtonText(hintButton).text = "Hint " + next + "/" + total;
+            UIKit.ButtonText(hintButton).text = GuideText.HintLabel(next, total);
         }
+
+        /// <summary>Wide enough for "Show solution" at the button's 16 px.</summary>
+        public const float HintButtonWidth = 136f;
 
         public void HideFloat()
         {

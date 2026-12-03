@@ -61,6 +61,12 @@ namespace RuleRunner.Core
             return walked && !last.GroundTwoAhead && rules.Any(Plain) ? SightQuietLine : "";
         }
 
+        /// <summary>
+        /// The Hint button's label for hint number next (from 1) of total. The last hint gives the whole answer, so it
+        /// says so: playtesters did not know the button would go that far.
+        /// </summary>
+        public static string HintLabel(int next, int total) => next >= total ? "Show solution" : "Hint " + next + "/" + total;
+
         /// <summary>What a looping run is doing ("" when it did not loop).</summary>
         public static string LoopLine(LevelDef level, RunResult result)
         {

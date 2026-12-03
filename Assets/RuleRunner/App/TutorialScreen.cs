@@ -371,7 +371,7 @@ namespace RuleRunner.App
                 "Text", "", 15, TextAnchor.UpperLeft, CDim, FontStyle.Italic);
             var hint = UIKit.Button(top, "HintBtn", "Hint 1/3", 16, CGold, OnHint, 10f);
             hintBtn = (RectTransform)hint.transform;
-            Anchor(hintBtn, new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(118, 40), new Vector2(1, 0.5f));
+            Anchor(hintBtn, new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(GameScreen.HintButtonWidth, 40), new Vector2(1, 0.5f));
             hintBtnText = UIKit.ButtonText(hint);
             hintBtnText.color = CBg;
             hintBtn.gameObject.SetActive(false);
@@ -580,8 +580,8 @@ namespace RuleRunner.App
             headScale = Mathf.Clamp(headroom / headH, 0.45f, 0.9f);
             bubble.localScale = Vector3.one * headScale;
 
-            // The hint nudge points up at the Hint button (its center is 14 + 59 in from the right edge).
-            nudgeX = AppW - 14f - 59f - 154.5f;
+            // The hint nudge points up at the Hint button (its center is 14 + half its width in from the right edge).
+            nudgeX = AppW - 14f - GameScreen.HintButtonWidth / 2f - 154.5f;
             nudge.anchoredPosition = new Vector2(nudgeX, -6);
 
             bottomRt.sizeDelta = new Vector2(AppW, AppH);
@@ -845,14 +845,17 @@ namespace RuleRunner.App
             Box(v.Root, "Div", 16, y + 3, w - 32, 1, CLine);
             y += 6;
             v.ThenSec = Section(v, card, "then", y, ThenH, false, false);
-            // "+AND" on a loadout card sits on the divider, where a second condition would go; on an AND card it is the
-            // "AND x" in the AND line and turns the card back (as on the chapters' cards).
+            // "+AND" on a loadout card sits at the right end of the divider, under the condition's name, as on the
+            // chapters' cards (RuleCardView: 54 x 18, its centre 127 below the top); on an AND card it is the "AND x"
+            // centred in the AND line and turns the card back.
             if (chipOn)
             {
-                float cy = card.And ? 40 + IfH + AndRowH / 2 : 40 + IfH + 2.5f;
-                var chip = N(v.Root, "AndChip", w / 2 - 25, cy - 9, 50, 18);
+                const float chipW = 54, chipH = 18;
+                float cx = card.And ? w / 2 : w - 8 - chipW / 2;
+                float cy = card.And ? 40 + IfH + AndRowH / 2 : 127f;
+                var chip = N(v.Root, "AndChip", cx - chipW / 2, cy - chipH / 2, chipW, chipH);
                 Img(chip, card.And ? CQi : CRaised, 9f);
-                Txt(chip, "T", 0, 0, 50, 18, card.And ? "AND x" : "+AND", 12, card.And ? CBg : CDim, TextAnchor.MiddleCenter, true);
+                Txt(chip, "T", 0, 0, chipW, chipH, card.And ? "AND x" : "+AND", 13, card.And ? CBg : CText, TextAnchor.MiddleCenter, true);
                 v.AndChip = chip;
             }
 
@@ -918,7 +921,8 @@ namespace RuleRunner.App
             if (isIf2) v.If2DiaArea = diaRt; else if (isIf) v.IfDiaArea = diaRt; else v.ThenDiaArea = diaRt;
             string name = key == null ? "" : isIf2 ? Name[key] : isIf ? CondName(key, card.Not) : Name[key];
             // A negated condition reads in red, like the NOT switch that made it; the action's name is bold.
-            if (isIf) Txt(sec, "Name", 4, secH - 20, SecW - 8, 18, name, 14, !isIf2 && card.Not ? CNotName : CText, TextAnchor.MiddleCenter);
+            // The first condition's name ends 5 above its section (as on the chapters' cards), clear of "+AND" under it.
+            if (isIf) Txt(sec, "Name", 4, secH - (isIf2 ? 20 : 23), SecW - 8, 18, name, 14, !isIf2 && card.Not ? CNotName : CText, TextAnchor.MiddleCenter);
             else Txt(sec, "Name", 0, 54, SecW, 18, name, 15, CText, TextAnchor.MiddleCenter, true);
             if (badge)
             {
@@ -1344,7 +1348,7 @@ namespace RuleRunner.App
             var s = St;
             if (s.Hints == null || hintsShown >= s.Hints.Length) return;
             hintBtn.gameObject.SetActive(true);
-            hintBtnText.text = "Hint " + (hintsShown + 1) + "/" + s.Hints.Length;
+            hintBtnText.text = Core.GuideText.HintLabel(hintsShown + 1, s.Hints.Length);
             if (hintsShown == 0) nudge.gameObject.SetActive(true);
         }
 
@@ -1355,7 +1359,7 @@ namespace RuleRunner.App
             ShowBanner(s.Hints[hintsShown++], CGold);
             starveShown = false;
             if (hintsShown >= s.Hints.Length) hintBtn.gameObject.SetActive(false);
-            else hintBtnText.text = "Hint " + (hintsShown + 1) + "/" + s.Hints.Length;
+            else hintBtnText.text = Core.GuideText.HintLabel(hintsShown + 1, s.Hints.Length);
         }
 
         void ShowBanner(string text, Color c)
@@ -1430,6 +1434,9 @@ namespace RuleRunner.App
             won = true;
             ghost = false;
             ralpha = 1f;
+            // Cleared: no more "Stuck? Try a hint" over the cards, and no Hint button next to NEXT.
+            hintBtn.gameObject.SetActive(false);
+            nudge.gameObject.SetActive(false);
             foreach (var v in headViews) CardState(v, "win");
             panelOff = true;
             for (int i = 0; i < 4; i++) StartCoroutine(DelayedBurst(i));
@@ -1756,6 +1763,8 @@ namespace RuleRunner.App
             starveShown = false;
             pulse.Clear();
             done.Clear();
+            // The AND guide's own turn: "+AND" blinks from the start, not only after the first fall.
+            if (s.AndChip && !s.Watch) pulse.Add("0:and");
             hintsShown = 0;
             lastReported = null;
             hintBtn.gameObject.SetActive(false);

@@ -32,6 +32,15 @@ namespace RuleRunner.Tests
             Assert.IsNotEmpty(GuideText.DeathLine(level, level.PreviousSolution, result, 0));
         }
 
+        [Test]
+        public void TheLastHintIsCalledShowSolution()
+        {
+            Assert.AreEqual("Hint 1/3", GuideText.HintLabel(1, 3));
+            Assert.AreEqual("Hint 2/3", GuideText.HintLabel(2, 3));
+            Assert.AreEqual("Show solution", GuideText.HintLabel(3, 3));
+            Assert.AreEqual("Show solution", GuideText.HintLabel(1, 1), "a level with one hint");
+        }
+
         [TestCase("1-1")]
         [TestCase("1-2")]
         [TestCase("1-3")]

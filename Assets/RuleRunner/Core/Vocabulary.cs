@@ -149,6 +149,15 @@ namespace RuleRunner.Core
             }
         }
 
+        /// <summary>
+        /// How a run ended, for the failed-run card and the run log alike: a run stopped early because it would repeat
+        /// forever says why (stuck at a wall, back and forth) instead of the plain "Out of time" of its outcome.
+        /// </summary>
+        public static string Describe(RunResult r) =>
+            r.Loop == LoopKind.Stuck ? "Stuck at a wall"
+            : r.Loop == LoopKind.BackAndForth ? "Going back and forth"
+            : Describe(r.Outcome);
+
         public static Condition ParseCondition(string id)
         {
             foreach (Condition c in Enum.GetValues(typeof(Condition)))

@@ -261,6 +261,17 @@ namespace RuleRunner.Tests
         }
 
         [Test]
+        public void ARunStoppedEarlySaysWhyNotOutOfTime()
+        {
+            // The failed-run card and the run log both use this text, so they say the same thing.
+            var stuck = Run("ggg", 0);
+            Assert.AreEqual(Outcome.Timeout, stuck.Outcome);
+            Assert.AreEqual("Stuck at a wall", Vocabulary.Describe(stuck));
+            Assert.AreEqual("Out of time", Vocabulary.Describe(stuck.Outcome), "the outcome alone still reads as a timeout");
+            Assert.AreEqual("Fell into a pit", Vocabulary.Describe(Run("gpf", 0)));
+        }
+
+        [Test]
         public void TheLeftEdgeIsTileMinusOne()
         {
             var r = Simulator.Run("gggf", 1, -1, 0, new System.Collections.Generic.List<Rule>());   // facing left, walks into the left edge

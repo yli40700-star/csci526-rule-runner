@@ -92,9 +92,7 @@ namespace RuleRunner.UI
             title.fontSize = won ? 38 : 30;
             title.color = won ? Theme.Hex(0x7de08c) : Theme.Hex(0xff8a8a);
             accent.color = won ? Theme.Accent : Theme.Danger;
-            string what = result.Loop == LoopKind.Stuck ? "Stuck at a wall"
-                : result.Loop == LoopKind.BackAndForth ? "Going back and forth" : Vocabulary.Describe(result.Outcome);
-            cause.text = won ? "The runner reached the flag." : what + " at step " + result.Steps + ".";
+            cause.text = won ? "The runner reached the flag." : Vocabulary.Describe(result) + " at step " + result.Steps + ".";
             qiValue.text = result.QiLeft.ToString();
             qiValue.transform.parent.gameObject.SetActive(!level.HideQi);  // qi is not shown before its tutorial level
             stepValue.text = result.Steps.ToString();
