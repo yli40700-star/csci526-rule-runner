@@ -20,7 +20,7 @@ namespace RuleRunner.Cards
         DemoSpec spec;
         RunResult result;
         RectTransform board;
-        RectTransform runner, eye, facing;
+        RectTransform runner, eye;
         /// <summary>The frame on the tile Ground 2 ahead looks at (only when a card of the demo uses it), as on the map.</summary>
         RectTransform sightBox;
         GameObject sightTick, sightSlash;
@@ -78,7 +78,6 @@ namespace RuleRunner.Cards
             runner = UIKit.Shape(board, "Runner", UISprites.Rounded, Palette.Runner, Vector2.zero, new Vector2(cell * 0.62f, cell * 0.62f)).rectTransform;
             UIKit.Round(runner.GetComponent<Image>(), 4f);
             eye = UIKit.Shape(runner, "Eye", UISprites.Rounded, Palette.RunnerEye, Vector2.zero, new Vector2(cell * 0.12f, cell * 0.18f)).rectTransform;
-            facing = UIKit.Shape(runner, "Facing", UISprites.Triangle, Palette.Runner, Vector2.zero, new Vector2(cell * 0.24f, cell * 0.18f)).rectTransform;
 
             qiText = UIKit.Label(UIKit.Rect(board, "Qi", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-70, -18), new Vector2(-4, 0)),
                 "Text", "", 12, TextAnchor.MiddleRight, Theme.Qi, FontStyle.Bold);
@@ -174,9 +173,6 @@ namespace RuleRunner.Cards
         {
             runner.anchoredPosition = new Vector2(x, ground + cell * 0.31f + lift);
             eye.anchoredPosition = new Vector2(cell * 0.14f * dir, cell * 0.06f);
-            // A small arrow in front of the runner points the way it faces (it flips on a Turn).
-            facing.anchoredPosition = new Vector2(cell * 0.43f * dir, 0f);
-            facing.localRotation = Quaternion.Euler(0f, 0f, -90f * dir);
         }
 
         void SetTraps(int t)
@@ -191,7 +187,7 @@ namespace RuleRunner.Cards
             {
                 foreach (var o in orbs.Values) o.enabled = true;
                 foreach (var c in cracks.Values) { c.enabled = true; c.color = Palette.Crumble; }
-                runner.GetComponent<Image>().color = facing.GetComponent<Image>().color = Palette.Runner;
+                runner.GetComponent<Image>().color = Palette.Runner;
                 Place(X(spec.Start), 0f, spec.Dir, FloorY(0));
                 SetTraps(0);
                 qiText.text = "Energy " + spec.Qi;
@@ -258,7 +254,7 @@ namespace RuleRunner.Cards
                         actionText.text = "+2 Energy";
                     }
                     if (f.Outcome != Outcome.Running && f.Outcome != Outcome.Win)
-                        runner.GetComponent<Image>().color = facing.GetComponent<Image>().color = Palette.Dead;
+                        runner.GetComponent<Image>().color = Palette.Dead;
                 }
                 yield return Wait(1.1f);
             }

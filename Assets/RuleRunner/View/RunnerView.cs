@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace RuleRunner.View
 {
-    /// <summary>The runner: a yellow block with an eye and a small arrow on its facing side. Plays back StepFrames.</summary>
+    /// <summary>The runner: a yellow block with an eye on its facing side. Plays back StepFrames.</summary>
     public class RunnerView : MonoBehaviour
     {
         const float Size = 0.7f;
-        SpriteRenderer body, eye, arrow;
+        SpriteRenderer body, eye;
         Transform visual;
         int dir = 1;
 
@@ -24,7 +24,6 @@ namespace RuleRunner.View
             visual.SetParent(transform, false);
             body = Shapes.Create(visual, "Body", Shapes.Square, Palette.Runner, Vector2.zero, new Vector2(Size, Size), 5);
             eye = Shapes.Create(visual, "Eye", Shapes.Square, Palette.RunnerEye, new Vector2(0.18f, 0.38f), new Vector2(0.14f, 0.18f), 6);
-            arrow = Shapes.Create(visual, "Facing", Shapes.Triangle, Palette.Runner, Vector2.zero, new Vector2(0.26f, 0.2f), 5);
         }
 
         public void Place(int x, int facing, int floor = 0)
@@ -34,7 +33,7 @@ namespace RuleRunner.View
             visual.localPosition = Vector3.zero;
             visual.localScale = Vector3.one;
             visual.localRotation = Quaternion.identity;
-            body.color = arrow.color = Palette.Runner;
+            body.color = Palette.Runner;
             SetDir(facing);
         }
 
@@ -42,9 +41,6 @@ namespace RuleRunner.View
         {
             dir = facing;
             eye.transform.localPosition = new Vector3(0.18f * dir, 0.38f, 0f);
-            // The triangle points up with its base at the pivot: turned a quarter, it points the way the runner faces.
-            arrow.transform.localPosition = new Vector3((Size / 2f + 0.04f) * dir, Size * 0.45f, 0f);
-            arrow.transform.localRotation = Quaternion.Euler(0f, 0f, -90f * dir);
         }
 
         /// <summary>Animates one simulation step over the given duration.</summary>
@@ -147,7 +143,7 @@ namespace RuleRunner.View
                     break;
                 case Outcome.Spike:
                 case Outcome.Trap:
-                    body.color = arrow.color = Palette.Dead;
+                    body.color = Palette.Dead;
                     while (t < 1f)
                     {
                         t += Time.deltaTime / duration;
@@ -172,7 +168,7 @@ namespace RuleRunner.View
                     transform.position = start;
                     break;
                 case Outcome.Timeout:
-                    body.color = arrow.color = Color.Lerp(Palette.Runner, Color.gray, 0.7f);
+                    body.color = Color.Lerp(Palette.Runner, Color.gray, 0.7f);
                     yield return new WaitForSeconds(duration * 0.5f);
                     break;
             }
