@@ -23,7 +23,7 @@ namespace RuleRunner.Cards
                 case "trap": Pair(area, 0, Condition.Trap, false, ActionType.Wait, "IF Trap up ahead", "THEN Wait (until it drops)"); break;
                 case "turn": Pair(area, 0, Condition.Wall, false, ActionType.Turn, "IF Wall ahead", "THEN Turn"); break;
                 case "walkblock": Pair(area, 0, Condition.Ground, false, ActionType.Walk, "IF Ground ahead", "THEN Walk (free, stops the rest)"); break;
-                case "ground2": Pair(area, 0, Condition.Ground2, true, ActionType.BigJump, "IF NOT Ground 2 ahead", "THEN Big Jump"); break;
+                case "ground2": Pair(area, 0, Condition.Ground2, true, ActionType.BigJump, "IF NOT Ground 2 tiles ahead", "THEN Big Jump"); break;
                 case "and": And(area); break;
             }
         }
@@ -46,7 +46,7 @@ namespace RuleRunner.Cards
 
             UIKit.Label(UIKit.Centered(area, "Label1", new Vector2(xs[0], -24), new Vector2(150, 20)), "Text", "IF NOT Ground ahead", 13,
                 TextAnchor.MiddleCenter, Theme.Not, FontStyle.Bold);
-            UIKit.Label(UIKit.Centered(area, "Label2", new Vector2(xs[1], -24), new Vector2(150, 20)), "Text", "AND Ground 2 ahead", 13,
+            UIKit.Label(UIKit.Centered(area, "Label2", new Vector2(xs[1], -24), new Vector2(150, 20)), "Text", "AND Ground 2 tiles ahead", 13,
                 TextAnchor.MiddleCenter, Theme.Text, FontStyle.Bold);
             UIKit.Label(UIKit.Centered(area, "Label3", new Vector2(xs[2], -24), new Vector2(150, 20)), "Text", "THEN Jump", 13,
                 TextAnchor.MiddleCenter, Theme.ActionColor(ActionType.Jump), FontStyle.Bold);

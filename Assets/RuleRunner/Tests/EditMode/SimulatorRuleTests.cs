@@ -208,7 +208,7 @@ namespace RuleRunner.Tests
         {
             foreach (var text in new[] { "IF pit AND ground2 THEN jump", "IF NOT ground AND NOT ground2 THEN bigjump" })
                 Assert.AreEqual(text, R(text).ToIdString());
-            Assert.AreEqual("IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump",
+            Assert.AreEqual("IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump",
                 R("IF pit AND NOT ground2 THEN bigjump").ToDisplayString());
 
             // Both sides must hold, so A AND B is the same card as B AND A.

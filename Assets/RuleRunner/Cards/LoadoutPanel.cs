@@ -23,15 +23,12 @@ namespace RuleRunner.Cards
 
         /// <summary>Raised whenever the player changes the cards (add, edit, move, remove).</summary>
         public event Action Changed;
-        /// <summary>Card index under the pointer, or -1 when the pointer leaves the cards.</summary>
-        public event Action<int> CardHover;
         /// <summary>The player pressed a NOT chip.</summary>
         public event Action NotToggled;
         /// <summary>The player pressed a +AND / AND chip.</summary>
         public event Action AndToggled;
         /// <summary>Which part of a card the player just used: "slot" (equipped a card), "if", "not", "then" or "move".</summary>
         public event Action<string> PartUsed;
-        bool pulseNot;
 
         Text loadoutText, qiText, defaultText;
         RectTransform cardRow, pipGrid, qiBlock;
@@ -183,7 +180,6 @@ namespace RuleRunner.Cards
                 card.MoveLeft += c => Move(c.Index, -1);
                 card.MoveRight += c => Move(c.Index, +1);
                 card.Remove += c => { if (CanEditConditions) { Rules.RemoveAt(c.Index); RebuildCards(); Changed?.Invoke(); } };
-                card.Hover += (c, inside) => { if (editable) CardHover?.Invoke(inside ? c.Index : -1); };
                 cards.Add(card);
             }
             while (emptySlots.Count < slots - Rules.Count)
@@ -198,7 +194,6 @@ namespace RuleRunner.Cards
                 cards[i].transform.SetSiblingIndex(1 + i);
                 cards[i].Bind(i, Rules[i], i == 0, i == Rules.Count - 1, editable, Level == null || Level.AllowNot, tall,
                     Level != null && Level.LockConditions);
-                cards[i].PulseNot = pulseNot;
                 cards[i].SetPlain(Level != null && Level.Tutorial, slots > 1);
                 cards[i].SetState(false);
                 cards[i].SetHits(0);
@@ -272,14 +267,6 @@ namespace RuleRunner.Cards
                     if (e.gameObject.activeSelf) return (RectTransform)e.transform;
                 return null;
             }
-        }
-
-        /// <summary>Blink unpressed NOT chips (used until the player has tried NOT once).</summary>
-        public void SetNotPulse(bool on)
-        {
-            pulseNot = on;
-            foreach (var c in cards) c.PulseNot = on;
-            if (!on) RebuildCards();
         }
 
         public RuleCardView CardAt(int index) => index >= 0 && index < Rules.Count && index < cards.Count ? cards[index] : null;

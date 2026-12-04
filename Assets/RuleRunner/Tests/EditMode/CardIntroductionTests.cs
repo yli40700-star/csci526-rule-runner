@@ -14,7 +14,7 @@ namespace RuleRunner.Tests
         static string FirstLevelWith(System.Func<LevelDef, bool> has) =>
             LevelDatabase.All.Where(l => l.Playable && !l.Tutorial).First(has).Id;
 
-        // Chapter 1 starts with walls alone (and Pit ahead from the tutorial), brings Ground 2 ahead in 1-2, and offers
+        // Chapter 1 starts with walls alone (and Pit ahead from the tutorial), brings Ground 2 tiles ahead in 1-2, and offers
         // Ground ahead again only in its final level; spikes wait for chapter 2.
         [TestCase(Condition.Pit, "1-1")]
         [TestCase(Condition.Ground, "1-5")]
@@ -40,7 +40,7 @@ namespace RuleRunner.Tests
         [Test]
         public void Chapter1TeachesEachNewThingUntilItIsCleared()
         {
-            // Five levels: low walls (1-1), Ground 2 ahead (1-2) and the Energy orb (1-4) arrive with intro cards that
+            // Five levels: low walls (1-1), Ground 2 tiles ahead (1-2) and the Energy orb (1-4) arrive with intro cards that
             // open until the level is cleared; 1-3 (walls and gaps together) and the final 1-5 bring nothing new and open
             // straight into play.
             var chapter = LevelDatabase.All.Where(l => l.Chapter == 1).ToList();

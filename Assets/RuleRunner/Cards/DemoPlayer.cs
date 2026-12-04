@@ -21,9 +21,6 @@ namespace RuleRunner.Cards
         RunResult result;
         RectTransform board;
         RectTransform runner, eye;
-        /// <summary>The frame on the tile Ground 2 ahead looks at (only when a card of the demo uses it), as on the map.</summary>
-        RectTransform sightBox;
-        GameObject sightTick, sightSlash;
         Text qiText, actionText;
         bool showEnergy = true;
         readonly List<Image> trapSpikes = new List<Image>();
@@ -73,8 +70,6 @@ namespace RuleRunner.Cards
             if (twoFloors)
                 for (int i = 0; i < n; i++) DrawCell(i, spec.Lower[i], 1);
 
-            if (spec.Rules.Exists(r => r.Uses(Condition.Ground2))) BuildSight();
-
             runner = UIKit.Shape(board, "Runner", UISprites.Rounded, Palette.Runner, Vector2.zero, new Vector2(cell * 0.62f, cell * 0.62f)).rectTransform;
             UIKit.Round(runner.GetComponent<Image>(), 4f);
             eye = UIKit.Shape(runner, "Eye", UISprites.Rounded, Palette.RunnerEye, Vector2.zero, new Vector2(cell * 0.12f, cell * 0.18f)).rectTransform;
@@ -83,37 +78,6 @@ namespace RuleRunner.Cards
                 "Text", "", 12, TextAnchor.MiddleRight, Theme.Qi, FontStyle.Bold);
             actionText = UIKit.Label(UIKit.Centered(board, "Action", Vector2.zero, new Vector2(120, 18)),
                 "Text", "", 12, TextAnchor.MiddleCenter, Theme.Gold, FontStyle.Bold);
-        }
-
-        /// <summary>The frame, with a tick over it (ground to land on) and a slash through it (none): one of the two shows.</summary>
-        void BuildSight()
-        {
-            var box = UIKit.Shape(board, "Sight", UISprites.Rounded, Palette.Sight, Vector2.zero, new Vector2(cell * 0.96f, cell * 1.4f));
-            UIKit.RoundOutline(box, 3f, 2f);
-            sightBox = box.rectTransform;
-            float line = Mathf.Max(2f, cell * 0.09f);
-
-            // Both strokes of the tick start at its lowest point, just over the frame.
-            var tick = UIKit.Centered(sightBox, "Tick", new Vector2(-cell * 0.08f, cell * 0.82f), Vector2.zero);
-            Stroke(tick, Palette.Sight, line, cell * 0.22f, 48f);
-            Stroke(tick, Palette.Sight, line, cell * 0.44f, -38f);
-            sightTick = tick.gameObject;
-
-            // Bottom left to top right through the air over the tile: the slash of a card's NOT.
-            var from = new Vector2(-cell * 0.3f, -cell * 0.38f);
-            var to = new Vector2(cell * 0.3f, cell * 0.58f);
-            var slash = UIKit.Centered(sightBox, "Slash", from, Vector2.zero);
-            Stroke(slash, Palette.SightMiss, line, (to - from).magnitude, -Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg);
-            sightSlash = slash.gameObject;
-            sightBox.gameObject.SetActive(false);
-        }
-
-        /// <summary>A bar from the parent's position, length long, turned by angle (0 is straight up, positive leans left).</summary>
-        static void Stroke(RectTransform parent, Color color, float width, float length, float angle)
-        {
-            var rt = UIKit.Shape(parent, "Stroke", UISprites.Rounded, color, Vector2.zero, new Vector2(width, length)).rectTransform;
-            rt.pivot = new Vector2(0.5f, 0f);
-            rt.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         /// <summary>A high wall, with the same light top as on the map.</summary>
@@ -192,24 +156,11 @@ namespace RuleRunner.Cards
                 SetTraps(0);
                 qiText.text = "Energy " + spec.Qi;
                 actionText.text = "";
-                if (sightBox) sightBox.gameObject.SetActive(false);
                 yield return Wait(0.6f);
 
                 foreach (var f in result.Frames)
                 {
                     SetTraps(f.T);
-                    if (sightBox)
-                    {
-                        // First the look, then the move: the frame shows what Ground 2 ahead sees from here.
-                        actionText.text = "";
-                        int looked = f.XBefore + 2 * f.DirBefore;
-                        sightBox.anchoredPosition = new Vector2(X(looked), FloorY(f.FloorBefore) + cell * 0.4f);
-                        sightTick.SetActive(f.GroundTwoAhead);
-                        sightSlash.SetActive(!f.GroundTwoAhead);
-                        // The board ends with a wall on each side; past those there is nothing to frame.
-                        sightBox.gameObject.SetActive(looked >= -1 && looked <= spec.Map.Length);
-                        yield return Wait(0.55f);
-                    }
                     if (f.FiredRule >= 0)
                     {
                         var rule = spec.Rules[f.FiredRule];

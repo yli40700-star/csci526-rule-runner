@@ -299,8 +299,8 @@
       "previousExpected": "pit",
       "hints": [
         "Pit ahead is true at every gap. What changes one tile further on?",
-        "Equip Ground 2 ahead: its frame on the map is where a Jump would land. At a wide gap the frame has no ground.",
-        "IF NOT Ground 2 ahead THEN Big Jump, then IF Pit ahead THEN Jump."
+        "Ground 2 tiles ahead looks exactly where a Jump would land. At a wide gap, that tile is a pit.",
+        "IF NOT Ground 2 tiles ahead THEN Big Jump, then IF Pit ahead THEN Jump."
       ],
       "deathPit": [
         "Gaps come one and two tiles wide here.",
@@ -310,7 +310,7 @@
       "previousLine": "No walls here, so your 1-1 card never fires.",
       "newItems": [
         {
-          "title": "NEW: GROUND 2 AHEAD",
+          "title": "NEW: GROUND 2 TILES AHEAD",
           "line": "Check where a <b><color=#7aaaff>Jump</color></b> lands.",
           "showCard": true,
           "map": "gppgggg",
@@ -356,8 +356,8 @@
       "previousExpected": "timeout",
       "hints": [
         "Watch where the Jump over each wall comes down.",
-        "Ground 2 ahead looks over a wall too, and sees the pit behind the second one. Read it before the wall card.",
-        "IF NOT Ground 2 ahead THEN Big Jump, then IF Wall ahead THEN Jump."
+        "Ground 2 tiles ahead looks over a wall too, and sees the pit behind the second one. Read it before the wall card.",
+        "IF NOT Ground 2 tiles ahead THEN Big Jump, then IF Wall ahead THEN Jump."
       ],
       "deathPit": [
         "Something waits behind that wall.",
@@ -401,8 +401,8 @@
       "previousExpected": "pit",
       "hints": [
         "Count it out: what do the two gaps cost, and what does the orb give?",
-        "A Big Jump flies right over the orb. A Jump over the narrow gap lands on it: Ground 2 ahead sees the orb as ground.",
-        "IF Ground 2 ahead THEN Jump, then IF Pit ahead THEN Big Jump."
+        "A Big Jump flies right over the orb. A Jump over the narrow gap lands on it: Ground 2 tiles ahead sees the orb as ground.",
+        "IF Ground 2 tiles ahead THEN Jump, then IF Pit ahead THEN Big Jump."
       ],
       "deathPit": [
         "A Jump falls short of the wide gap.",
@@ -456,8 +456,8 @@
       "previousExpected": "timeout",
       "hints": [
         "Count the Energy for every wall and gap, then what the orbs give if the runner lands on them.",
-        "Ground 2 ahead sees an orb as ground, behind a wall too. Where it sees no ground, a Big Jump has to clear whatever is in front.",
-        "IF Ground 2 ahead THEN Jump, then IF NOT Ground ahead THEN Big Jump."
+        "Ground 2 tiles ahead sees an orb as ground, behind a wall too. Where it sees no ground, a Big Jump has to clear whatever is in front.",
+        "IF Ground 2 tiles ahead THEN Jump, then IF NOT Ground ahead THEN Big Jump."
       ],
       "deathPit": [
         "Check where that jump took off and where it came down.",
@@ -506,8 +506,8 @@
       "previousExpected": "pit",
       "hints": [
         "Watch the Energy: it is gone before the last pit.",
-        "Tap + AND on card 1, then pick NOT Ground 2 ahead.",
-        "IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump, then IF Pit ahead THEN Jump."
+        "Tap + AND on card 1, then pick NOT Ground 2 tiles ahead.",
+        "IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, then IF Pit ahead THEN Jump."
       ]
     },
     {
@@ -545,13 +545,13 @@
       "previousExpected": "timeout",
       "hints": [
         "Only one gap is two pits wide. Everything else needs just a Jump.",
-        "IF Pit ahead AND NOT Ground 2 ahead is true only right before the wide gap.",
-        "IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump, then IF NOT Ground ahead THEN Jump."
+        "IF Pit ahead AND NOT Ground 2 tiles ahead is true only right before the wide gap.",
+        "IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, then IF NOT Ground ahead THEN Jump."
       ],
       "deathPit": [
         "Two pits in a row need a Big Jump. One pit needs only a Jump.",
         "Check where each jump lands: a Big Jump goes one tile further.",
-        "Ground 2 ahead tells a wide gap from a narrow one."
+        "Ground 2 tiles ahead tells a wide gap from a narrow one."
       ],
       "deathSpike": [
         "A Big Jump lands one tile further than a Jump. Check what is there.",
@@ -664,8 +664,8 @@
       "previousExpected": "pit",
       "hints": [
         "Wall ahead is true at the edge AND at the low wall.",
-        "Ground 2 ahead tells them apart: there is nothing behind the edge.",
-        "IF Wall ahead AND NOT Ground 2 ahead THEN Turn, IF Pit ahead THEN Big Jump, IF NOT Ground ahead THEN Jump."
+        "Ground 2 tiles ahead tells them apart: there is nothing behind the edge.",
+        "IF Wall ahead AND NOT Ground 2 tiles ahead THEN Turn, IF Pit ahead THEN Big Jump, IF NOT Ground ahead THEN Jump."
       ],
       "deathPit": [
         "The gap was wider than the jump."
@@ -719,8 +719,8 @@
       "previousExpected": "pit",
       "hints": [
         "One spike is a dead end, and one gap is two pits wide.",
-        "Both can be found with NOT Ground 2 ahead: one with Spike ahead, one with Pit ahead.",
-        "IF Spike ahead AND NOT Ground 2 ahead THEN Turn, IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump, IF NOT Ground ahead THEN Jump."
+        "Both can be found with NOT Ground 2 tiles ahead: one with Spike ahead, one with Pit ahead.",
+        "IF Spike ahead AND NOT Ground 2 tiles ahead THEN Turn, IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, IF NOT Ground ahead THEN Jump."
       ],
       "deathPit": [
         "Check where each jump lands: a Big Jump goes one tile further.",
@@ -830,7 +830,7 @@
       "hints": [
         "Two footprints in a row make a pit too wide for a Jump.",
         "Big Jump only where the pit is double. AND can tell the two apart.",
-        "IF Wall ahead THEN Turn, IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump, IF Pit ahead THEN Jump."
+        "IF Wall ahead THEN Turn, IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, IF Pit ahead THEN Jump."
       ],
       "deathPit": [
         "One Jump cannot clear what two footprints left.",
@@ -947,7 +947,7 @@
       "hints": [
         "One of the two holes is over the spikes.",
         "Jump a gap only when the tile after it is ground. The double hole is the way down.",
-        "IF Wall ahead THEN Turn, then IF NOT Ground ahead AND Ground 2 ahead THEN Jump."
+        "IF Wall ahead THEN Turn, then IF NOT Ground ahead AND Ground 2 tiles ahead THEN Jump."
       ],
       "deathPit": [
         "That hole had nothing under it."
@@ -1001,7 +1001,7 @@
       "hints": [
         "You come back over the same tiles. What is left of them by then?",
         "Do not step on the second cracked tile on the way out. You land on it when you jump the spike coming back.",
-        "IF Spike ahead THEN Jump, IF Wall ahead THEN Turn, IF NOT Ground 2 ahead THEN Big Jump."
+        "IF Spike ahead THEN Jump, IF Wall ahead THEN Turn, IF NOT Ground 2 tiles ahead THEN Big Jump."
       ],
       "deathSpike": [
         "You jumped the spike on the way back, and the tile you needed was already gone.",
@@ -1054,7 +1054,7 @@
       "hints": [
         "The far crack is your way back. Do not land on it on the way out.",
         "Spike ahead with ground behind it only happens on the way out. On the way back, the tile behind the spike is a hole.",
-        "IF Spike ahead AND Ground 2 ahead THEN Big Jump, IF Wall ahead THEN Turn, IF NOT Ground ahead THEN Jump."
+        "IF Spike ahead AND Ground 2 tiles ahead THEN Big Jump, IF Wall ahead THEN Turn, IF NOT Ground ahead THEN Jump."
       ],
       "deathPit": [
         "Out of Energy downstairs.",

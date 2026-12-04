@@ -25,7 +25,6 @@ namespace RuleRunner.App
         const int FailsBeforeHint = 2;
         const int FailsBeforeNudge = 3;
         const string NudgeShownKey = "rr_nudge_shown";
-        const string NotTriedKey = "rr_not_tried";        // the player has pressed a NOT chip at least once
         const string NotCoachKey = "rr_not_coach";        // the one-step NOT spotlight in the NOT level was shown
         const string AndCoachKey = "rr_and_coach";        // the one-step +AND spotlight in the first AND level was shown
 
@@ -198,10 +197,8 @@ namespace RuleRunner.App
             gameScreen.IntroRequested += () => { gameScreen.HideNudge(); ShowIntro(); };
             gameScreen.HintRequested += () => { gameScreen.HideNudge(); ShowNextHint(); };
             introCard.Closed += OnIntroClosed;
-            loadout.CardHover += PreviewCard;
             loadout.Changed += ResetAfterFailedRun;   // first, so the other handlers see the reset run
             loadout.Changed += BindHeadCards;
-            loadout.Changed += UpdateSight;
             loadout.NotToggled += OnNotToggled;
             loadout.Changed += MaybeCoachNot;
             loadout.AndToggled += EndAndCoach;
@@ -275,7 +272,6 @@ namespace RuleRunner.App
             gameScreen.Show();
             gameScreen.Setup(level);
             loadout.Setup(level, rules);
-            loadout.SetNotPulse(level.AllowNot && !level.Tutorial && Saved.GetInt(NotTriedKey, 0) == 0);
             headCards.Show(level.Tutorial);
             BindHeadCards();
             ResetRun();
@@ -377,15 +373,7 @@ namespace RuleRunner.App
 
         // ---------- NOT guidance (playtest feedback: "NOT is not straightforward") ----------
 
-        void OnNotToggled()
-        {
-            if (Saved.GetInt(NotTriedKey, 0) == 0)
-            {
-                Saved.SetInt(NotTriedKey, 1);
-                loadout.SetNotPulse(false);
-            }
-            EndNotCoach();
-        }
+        void OnNotToggled() => EndNotCoach();
 
         /// <summary>In the level that introduces NOT, the first equipped card gets a one-time spotlight on its NOT chip.</summary>
         void MaybeCoachNot()
@@ -424,23 +412,6 @@ namespace RuleRunner.App
             andCoachActive = false;
             coach.Hide();
             Saved.SetInt(AndCoachKey, 1);
-        }
-
-        /// <summary>Hovering a card marks every spot where it would fire, by simulating the current cards.</summary>
-        void PreviewCard(int index)
-        {
-            if (level == null || playback != null) return;
-            if (index < 0)
-            {
-                map.ClearMarks();
-                if (deathX >= 0) map.MarkDeath(deathX, deathFloor);
-                return;
-            }
-            var result = Simulator.Run(level, loadout.Rules);
-            var spots = new List<(int, int, int)>();
-            foreach (var f in result.Frames)
-                if (f.FiredRule == index) spots.Add((f.XBefore, f.DirBefore, f.FloorBefore));
-            map.ShowPreview(spots, Theme.ActionColor(loadout.Rules[index].Action));
         }
 
         // ---------- Run / Reset ----------
@@ -483,25 +454,7 @@ namespace RuleRunner.App
             gameScreen.HideFloat();
             headCards.Clear();
             map.ClearHighlight();
-            UpdateSight();
         }
-
-        /// <summary>
-        /// While a card with Ground 2 ahead is equipped, the map frames the tile it looks at and says what is there:
-        /// here from the start tile, and in Play from every step of the run. Chapter levels only (the tutorial screens
-        /// draw their own frames).
-        /// </summary>
-        void UpdateSight()
-        {
-            if (level == null || playback != null) return;
-            bool on = UsesSight(loadout.Rules);
-            gameScreen.SetSightLegend(on);
-            if (!on) { map.ClearSight(); return; }
-            bool ground = Simulator.Test(level.Map.ToCharArray(), Condition.Ground2, level.Start, level.Dir, 0);
-            map.ShowSight(level.Start + 2 * level.Dir, 0, ground);
-        }
-
-        bool UsesSight(List<Rule> rules) => !level.Tutorial && rules.Exists(r => r.Uses(Condition.Ground2));
 
         void StopPlayback()
         {
@@ -514,13 +467,10 @@ namespace RuleRunner.App
             var hits = new int[rules.Count];
             var cells = level.Map.ToCharArray();
             bool firstFiring = true;
-            bool sight = UsesSight(rules);
             foreach (var f in result.Frames)
             {
                 float step = BaseStepSeconds / speed;
                 map.SetTime(f.T);
-                // The frame goes ahead of the runner step by step, and stays where the last step looked.
-                if (sight) map.ShowSight(f.XBefore + 2 * f.DirBefore, f.FloorBefore, f.GroundTwoAhead);
                 loadout.HighlightRule(f.FiredRule >= 0 ? f.FiredRule : f.HoldingRule, f.StarvedRule);
 
                 if (level.Tutorial && (f.FiredRule >= 0 || f.StarvedRule >= 0))
@@ -607,11 +557,7 @@ namespace RuleRunner.App
                 tutorial.DemoFinished();
                 yield break;
             }
-            if (result.Won)
-            {
-                Saved.SetInt(ClearedKey + level.Id, 1);
-                map.ClearSight();
-            }
+            if (result.Won) Saved.SetInt(ClearedKey + level.Id, 1);
             else if (level.Tutorial)
             {
                 // No popup and no words: rewind to the step before the fall and freeze there, with the X on

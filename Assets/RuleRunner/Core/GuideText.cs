@@ -36,7 +36,7 @@ namespace RuleRunner.Core
                 return own[(failCount / 2) % own.Count];
             }
 
-            // What the frame on the map showed at the fall, every other failed run so the level's own lines still come up.
+            // What a Ground 2 tiles ahead card saw at the fall, every other failed run so the level's own lines still come up.
             string sight = SightLine(rules, result);
             if (sight.Length > 0 && failCount % 2 == 0) return sight;
 
@@ -46,11 +46,11 @@ namespace RuleRunner.Core
             return Fallback.TryGetValue(result.Outcome, out var fb) ? fb[failCount % fb.Length] : "";
         }
 
-        public const string SightQuietLine = "Ground 2 ahead saw no ground there (the slashed frame), so its card stayed quiet.";
-        public const string SightEarlyLine = "Ground 2 ahead was true there (the ticked frame): a Jump would land. The Big Jump went too far.";
+        public const string SightQuietLine = "Ground 2 tiles ahead was false there (no ground to land on), so its card stayed quiet.";
+        public const string SightEarlyLine = "Ground 2 tiles ahead was true there: a Jump would have landed. The Big Jump went too far.";
 
         /// <summary>
-        /// A fall that a plain Ground 2 ahead card (no NOT, no AND) explains, in the words of the frame on the map, or "".
+        /// A fall that a plain Ground 2 tiles ahead card (no NOT, no AND) explains, with what the card saw there, or "".
         /// Either the card was false where the player wanted it to act, and the runner walked in; or it was true, with
         /// ground to land on, and its Big Jump carried the runner past that ground.
         /// </summary>

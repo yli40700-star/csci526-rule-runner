@@ -25,10 +25,6 @@ namespace RuleRunner.View
         /// <summary>Cracked ground (chapter 3) and the cracks drawn on it.</summary>
         public static readonly Color Crumble = new Color32(0xa3, 0x92, 0x7a, 0xff);
         public static readonly Color CrumbleCrack = new Color32(0x3a, 0x31, 0x28, 0xff);
-        /// <summary>The frame on the tile Ground 2 ahead looks at (the color of the AND guide's second frame),
-        /// and the slash drawn through it when there is no ground there (the color of a card's NOT).</summary>
-        public static readonly Color Sight = new Color32(0x4f, 0xd6, 0xe8, 0xff);
-        public static readonly Color SightMiss = new Color32(0xff, 0x6b, 0x4a, 0xff);
         public static readonly Color Runner = new Color32(0xf5, 0xd0, 0x3b, 0xff);
         public static readonly Color RunnerEye = new Color32(0x1d, 0x23, 0x2e, 0xff);
         public static readonly Color Dead = new Color32(0xe0, 0x4f, 0x4f, 0xff);

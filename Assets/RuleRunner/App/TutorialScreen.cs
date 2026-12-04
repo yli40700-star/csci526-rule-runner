@@ -13,7 +13,7 @@ namespace RuleRunner.App
     /// <summary>
     /// The tutorial (T1-T4), a direct port of docs/proto/tutorial.html: same layout, stages, card reading,
     /// empty cards, picker, ghost loop, blinking, hints, intros and Next button. The AND guide (2-0) plays here too,
-    /// a port of the guide in docs/proto/chapter2.html: AND cards get a second IF row (Ground 2 ahead) and cost 1 more.
+    /// a port of the guide in docs/proto/chapter2.html: AND cards get a second IF row (Ground 2 tiles ahead) and cost 1 more.
     /// It is laid out in the chapter screen's frame (see Layout): same header, map scale, loadout and card design as the
     /// chapters, with Next and the list of lessons where the chapters have RUN and the run log. Coordinates are canvas units
     /// (top-left origin, y down). Only the Energy costs differ from the prototype: Big Jump costs 3 here, as in the
@@ -105,14 +105,14 @@ namespace RuleRunner.App
                 Ifs = BaseIfs, If2s = new[] { "ground2", "notground2" }, Thens = new[] { "jump", "bigjump" }, PulseOpt = "notground2",
                 Blink = new[] { "and", "if2" }, Hint = "A Big Jump costs 3. Is every pit that wide?",
                 Solution = new[] { CdAnd("pit", "ground2", true, "bigjump"), Cd("pit", "jump") },
-                Hints = new[] { "Watch the Energy: it is gone before the last pit.", "Tap + AND on card 1, then pick NOT Ground 2 ahead.",
-                    "IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump, then IF Pit ahead THEN Jump." } },
+                Hints = new[] { "Watch the Energy: it is gone before the last pit.", "Tap + AND on card 1, then pick NOT Ground 2 tiles ahead.",
+                    "IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, then IF Pit ahead THEN Jump." } },
         };
 
         static readonly Dictionary<string, string> Name = new Dictionary<string, string>
         {
             { "ground", "Ground ahead" }, { "pit", "Pit ahead" }, { "spike", "Spike ahead" }, { "notground", "NOT Ground ahead" },
-            { "ground2", "Ground 2 ahead" }, { "notground2", "NOT Ground 2 ahead" },
+            { "ground2", "Ground 2 tiles ahead" }, { "notground2", "NOT Ground 2 tiles ahead" },
             { "jump", "Jump" }, { "bigjump", "Big Jump" },
         };
         static readonly Dictionary<string, int> Dist = new Dictionary<string, int> { { "walk", 1 }, { "jump", 2 }, { "bigjump", 3 } };
@@ -757,7 +757,7 @@ namespace RuleRunner.App
                 string cond = key;
                 if (cond == "notground") { cond = "ground"; neg = true; }
                 if (cond == "notground2") { cond = "ground2"; neg = true; }
-                // Ground 2 ahead looks at the second tile; everything else at the first.
+                // Ground 2 tiles ahead looks at the second tile; everything else at the first.
                 int ti = cond == "ground2" ? 2 : 1;
                 char k = cond == "ground" || cond == "ground2" ? 'g' : cond == "pit" ? 'p' : 's';
                 var col = neg ? CNot : CGold;
@@ -2361,7 +2361,7 @@ namespace RuleRunner.App
                 Place(hlGlow, ox + hl.Value * T + 3, GY - 32, T - 6, T + 28);
             }
             else { hlImg.gameObject.SetActive(false); hlGlow.gameObject.SetActive(false); }
-            // An AND card also looks two tiles ahead (Ground 2 ahead): that tile gets its own frame.
+            // An AND card also looks two tiles ahead (Ground 2 tiles ahead): that tile gets its own frame.
             hl2Img.gameObject.SetActive(hl2.HasValue);
             if (hl2.HasValue) Place(hl2Img, ox + hl2.Value * T + 3, GY - 32, T - 6, T + 28);
 

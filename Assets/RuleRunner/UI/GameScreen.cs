@@ -131,24 +131,6 @@ namespace RuleRunner.UI
                 UIKit.Layout(label, label.preferredWidth + 14, 20);
                 legendEntries.Add((tiles, swatch.gameObject, label.gameObject));
             }
-
-            // Not a tile: the frame the map draws while a card with Ground 2 ahead is equipped (SetSightLegend).
-            var frame = UIKit.Rect(legend, "SightSwatch", Vector2.zero, Vector2.one);
-            UIKit.RoundOutline(frame.gameObject.AddComponent<Image>(), 3f, 2f).color = Palette.Sight;
-            UIKit.Layout(frame, 12, 12);
-            var frameLabel = UIKit.Label(legend, "SightLabel", "Ground 2 ahead looks here", 14, TextAnchor.MiddleLeft, Theme.Dim);
-            frameLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UIKit.Layout(frameLabel, frameLabel.preferredWidth + 14, 20);
-            sightLegend = new[] { frame.gameObject, frameLabel.gameObject };
-            SetSightLegend(false);
-        }
-
-        GameObject[] sightLegend;
-
-        /// <summary>Shows or hides the legend entry for the frame on the tile Ground 2 ahead looks at.</summary>
-        public void SetSightLegend(bool shown)
-        {
-            foreach (var go in sightLegend) go.SetActive(shown);
         }
 
         /// <summary>Legend entries with the tiles that bring each one onto a level ("" = always shown).</summary>

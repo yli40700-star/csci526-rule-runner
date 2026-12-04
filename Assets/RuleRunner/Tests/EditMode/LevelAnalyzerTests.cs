@@ -9,8 +9,8 @@ namespace RuleRunner.Tests
     public class LevelAnalyzerTests
     {
         // Chapter 1 has five levels. 1-1 (walls only, one card) has a single winning deck; 1-2 and 1-3 take their two
-        // cards either way round where the order does not matter, or a twin of one card (Ground 2 ahead -> Jump), four
-        // each. The orb levels have one: Jump where Ground 2 ahead sees ground (an orb counts), Big Jump elsewhere.
+        // cards either way round where the order does not matter, or a twin of one card (Ground 2 tiles ahead -> Jump), four
+        // each. The orb levels have one: Jump where Ground 2 tiles ahead sees ground (an orb counts), Big Jump elsewhere.
         [TestCase("1-1", 1)]
         [TestCase("1-2", 4)]
         [TestCase("1-3", 4)]
@@ -116,7 +116,7 @@ namespace RuleRunner.Tests
             // The orb sits right behind the narrow gap. One Big Jump card clears both gaps but flies over the orb and has
             // nothing left for the wide gap; a Jump lands on the orb but falls short of the wide gap.
             var l = LevelDatabase.Get("1-4");
-            Assert.IsFalse(l.AllowNot, "no NOT here: NOT Ground 2 ahead would take off from the orb a tile early");
+            Assert.IsFalse(l.AllowNot, "no NOT here: NOT Ground 2 tiles ahead would take off from the orb a tile early");
             var big = Simulator.Run(l, Rule.ParseList(new[] { "IF pit THEN bigjump" }));
             Assert.AreEqual(Outcome.Pit, big.Outcome);
             Assert.IsTrue(big.RanOutOfQi);
