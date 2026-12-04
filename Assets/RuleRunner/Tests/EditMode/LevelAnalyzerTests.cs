@@ -8,13 +8,14 @@ namespace RuleRunner.Tests
     /// <summary>Winning-combination counts from the web prototype (design doc section 6.2).</summary>
     public class LevelAnalyzerTests
     {
-        // Chapter 1 has five levels. 1-1 (walls only, one card) has a single winning deck; the others take their two
-        // cards either way round where the order does not matter, or a twin of one card (Ground 2 ahead -> Jump), four each.
+        // Chapter 1 has five levels. 1-1 (walls only, one card) has a single winning deck; 1-2 and 1-3 take their two
+        // cards either way round where the order does not matter, or a twin of one card (Ground 2 ahead -> Jump), four
+        // each. The orb levels have one: Jump where Ground 2 ahead sees ground (an orb counts), Big Jump elsewhere.
         [TestCase("1-1", 1)]
         [TestCase("1-2", 4)]
         [TestCase("1-3", 4)]
-        [TestCase("1-4", 4)]
-        [TestCase("1-5", 4)]
+        [TestCase("1-4", 1)]
+        [TestCase("1-5", 1)]
         public void ChapterWinningCombinationCounts(string id, int expected)
         {
             var report = LevelAnalyzer.Analyze(LevelDatabase.Get(id));
@@ -33,7 +34,7 @@ namespace RuleRunner.Tests
 
         static LevelDef Without(LevelDef l, Condition? c = null, ActionType? a = null) => new LevelDef
         {
-            Id = l.Id, Map = l.Map, Start = l.Start, Dir = l.Dir, Qi = l.Qi, Slots = l.Slots,
+            Id = l.Id, Map = l.Map, Start = l.Start, Dir = l.Dir, Qi = l.Qi, Slots = l.Slots, AllowNot = l.AllowNot,
             Conditions = l.Conditions.FindAll(x => x != c), Actions = l.Actions.FindAll(x => x != a),
         };
 
@@ -46,6 +47,7 @@ namespace RuleRunner.Tests
 
         [TestCase("1-2")]   // gaps one and two tiles wide
         [TestCase("1-3")]   // a wall with ground behind it and one with a pit behind it
+        [TestCase("1-4")]   // the Jump onto the orb behind the narrow gap
         [TestCase("1-5")]
         public void GapLevelsNeedGround2Ahead(string id)
         {
@@ -60,6 +62,24 @@ namespace RuleRunner.Tests
             var l = Without(LevelDatabase.Get(id));
             l.Map = l.Map.Replace('o', 'g');
             Assert.AreEqual(0, LevelAnalyzer.Analyze(l).WinningCombinations, "no deck wins without the Energy orbs");
+        }
+
+        // An orb is a choice, not a tile the runner cannot miss: with Energy to burn, a deck that never lands on an orb
+        // clears the level, and at the level's own Energy the same deck flies over the orbs and runs dry.
+        [TestCase("1-4", "IF pit THEN bigjump")]
+        [TestCase("1-5", "IF NOT ground THEN bigjump")]
+        public void OrbsCanBeFlownOver(string id, string card)
+        {
+            var deck = Rule.ParseList(new[] { card });
+            var rich = Without(LevelDatabase.Get(id));
+            rich.Qi = 99;
+            var past = Simulator.Run(rich, deck);
+            Assert.IsTrue(past.Won, "a route past the orbs exists");
+            Assert.IsFalse(past.Frames.Any(f => f.CollectedOrb));
+            var dry = Simulator.Run(LevelDatabase.Get(id), deck);
+            Assert.IsFalse(dry.Won);
+            Assert.IsTrue(dry.RanOutOfQi);
+            Assert.IsFalse(dry.Frames.Any(f => f.CollectedOrb));
         }
 
         [Test]
@@ -91,16 +111,21 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void Level1_4_TakingOffEarlyFliesOverTheOrb()
+        public void Level1_4_ABigJumpFliesOverTheOrb()
         {
-            // 1-3's cards Big Jump from the first tile (the wall is two tiles ahead), over the orb, and reach the wide gap
-            // with no Energy left.
+            // The orb sits right behind the narrow gap. One Big Jump card clears both gaps but flies over the orb and has
+            // nothing left for the wide gap; a Jump lands on the orb but falls short of the wide gap.
             var l = LevelDatabase.Get("1-4");
-            var r = Simulator.Run(l, Rule.ParseList(new[] { "IF NOT ground2 THEN bigjump", "IF wall THEN jump" }));
-            Assert.AreEqual(Outcome.Pit, r.Outcome);
-            Assert.IsTrue(r.RanOutOfQi);
-            Assert.IsFalse(r.Frames.Any(f => f.CollectedOrb));
-            // Walking onto the orb, then a Jump over the wall, leaves enough for the Big Jump.
+            Assert.IsFalse(l.AllowNot, "no NOT here: NOT Ground 2 ahead would take off from the orb a tile early");
+            var big = Simulator.Run(l, Rule.ParseList(new[] { "IF pit THEN bigjump" }));
+            Assert.AreEqual(Outcome.Pit, big.Outcome);
+            Assert.IsTrue(big.RanOutOfQi);
+            Assert.IsFalse(big.Frames.Any(f => f.CollectedOrb));
+            var small = Simulator.Run(l, Rule.ParseList(new[] { "IF pit THEN jump" }));
+            Assert.AreEqual(Outcome.Pit, small.Outcome);
+            Assert.AreEqual(1, small.Frames.Count(f => f.CollectedOrb));
+            // Card order matters: read first, Pit ahead fires at the narrow gap too.
+            Assert.IsFalse(Simulator.Run(l, Rule.ParseList(new[] { "IF pit THEN bigjump", "IF ground2 THEN jump" })).Won);
             var win = Simulator.Run(l, l.Solution);
             Assert.IsTrue(win.Won);
             Assert.AreEqual(1, win.Frames.Count(f => f.CollectedOrb));
@@ -113,8 +138,16 @@ namespace RuleRunner.Tests
             var r = Simulator.Run(l, l.Solution);
             Assert.IsTrue(r.Won);
             Assert.AreEqual(2, r.Frames.Count(f => f.CollectedOrb));
-            // 1-4's cards Jump the second wall into the pit behind it.
-            Assert.AreEqual(Outcome.Pit, Simulator.Run(l, Rule.ParseList(new[] { "IF wall THEN jump", "IF pit THEN bigjump" })).Outcome);
+            // 1-4's cards land on both orbs but have nothing for the last wall, which has a pit behind it.
+            var prev = Simulator.Run(l, Rule.ParseList(new[] { "IF ground2 THEN jump", "IF pit THEN bigjump" }));
+            Assert.AreEqual(Outcome.Timeout, prev.Outcome);
+            Assert.AreEqual(2, prev.Frames.Count(f => f.CollectedOrb));
+            // A card for each kind of obstacle Jumps the first wall onto its orb, Big Jumps over the second orb and is dry
+            // at the last wall.
+            var each = Simulator.Run(l, Rule.ParseList(new[] { "IF wall THEN jump", "IF pit THEN bigjump" }));
+            Assert.IsFalse(each.Won);
+            Assert.IsTrue(each.RanOutOfQi);
+            Assert.AreEqual(1, each.Frames.Count(f => f.CollectedOrb));
         }
 
         [Test]

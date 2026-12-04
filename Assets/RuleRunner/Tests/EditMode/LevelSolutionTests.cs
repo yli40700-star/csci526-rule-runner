@@ -34,8 +34,8 @@ namespace RuleRunner.Tests
         [TestCase("1-1", "timeout")]   // T4's card looks for pits: the runner walks into the first wall
         [TestCase("1-2", "pit")]       // 1-1's card looks for walls: there are none, and the runner walks into the first gap
         [TestCase("1-3", "timeout")]   // 1-2's cards have nothing for a wall with ground behind it
-        [TestCase("1-4", "pit")]       // 1-3's cards take off before the orb, fly over it and run out
-        [TestCase("1-5", "pit")]       // 1-4's cards Jump the second wall into the pit behind it
+        [TestCase("1-4", "pit")]       // 1-3's cards see the orb as ground two ahead and walk into the narrow gap
+        [TestCase("1-5", "timeout")]   // 1-4's cards take both orbs but have nothing for the last wall
         [TestCase("2-0", "pit")]
         [TestCase("2-1", "timeout")]
         [TestCase("2-2", "timeout")]   // 2-1's cards try to jump the edge

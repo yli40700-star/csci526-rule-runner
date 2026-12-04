@@ -373,16 +373,16 @@
       "id": "1-4",
       "chapter": 1,
       "title": "Pit Stop",
-      "hint": "3 Energy won't get you to the flag. Pick up the orb on the way.",
+      "hint": "3 Energy, two gaps. Count before you run.",
       "introUntilCleared": true,
-      "map": "gowgppgf",
+      "map": "gpogppgf",
       "start": 0,
       "dir": 1,
       "qi": 3,
       "slots": 2,
+      "noNot": true,
       "conditions": [
         "pit",
-        "wall",
         "ground2"
       ],
       "actions": [
@@ -390,7 +390,7 @@
         "bigjump"
       ],
       "solution": [
-        "IF wall THEN jump",
+        "IF ground2 THEN jump",
         "IF pit THEN bigjump"
       ],
       "solutionQiLeft": 1,
@@ -400,23 +400,20 @@
       ],
       "previousExpected": "pit",
       "hints": [
-        "Watch the first jump: where does it take off, and what does it fly over?",
-        "NOT Ground 2 ahead sees the wall two tiles away and jumps before the orb. Step on the orb, then jump at the wall itself.",
-        "IF Wall ahead THEN Jump, and IF Pit ahead THEN Big Jump."
+        "Count it out: what do the two gaps cost, and what does the orb give?",
+        "A Big Jump flies right over the orb. A Jump over the narrow gap lands on it: Ground 2 ahead sees the orb as ground.",
+        "IF Ground 2 ahead THEN Jump, then IF Pit ahead THEN Big Jump."
       ],
       "deathPit": [
         "A Jump falls short of the wide gap.",
-        "Count the tiles to where that jump came down."
+        "Which card fires at the wide gap?"
       ],
-      "deathTimeout": [
-        "Stuck at the wall. It needs a Jump."
-      ],
-      "qiLine": "Out of Energy. Did you step on the orb?",
-      "previousLine": "Your 1-3 cards take off before the orb and fly right over it.",
+      "qiLine": "Out of Energy, and the orb is still there. Flying over it doesn't count.",
+      "previousLine": "Your 1-3 cards have no card for the narrow gap.",
       "newItems": [
         {
           "title": "NEW: ENERGY ORB",
-          "line": "Step on it for <b><color=#4fd6e8>+2 Energy</color></b>.",
+          "line": "Touch it: <b><color=#4fd6e8>+2 Energy</color></b>.\nFly over it: nothing.",
           "map": "gogogg",
           "start": 0,
           "dir": 1,
@@ -432,10 +429,10 @@
       "title": "Look Before You Leap",
       "hint": "Walls, gaps and orbs, all at once.",
       "noIntro": true,
-      "map": "gwowpgpgppopf",
+      "map": "gwogpogppgwpf",
       "start": 0,
       "dir": 1,
-      "qi": 6,
+      "qi": 5,
       "slots": 2,
       "conditions": [
         "ground",
@@ -448,29 +445,29 @@
         "bigjump"
       ],
       "solution": [
-        "IF NOT ground2 THEN bigjump",
-        "IF NOT ground THEN jump"
+        "IF ground2 THEN jump",
+        "IF NOT ground THEN bigjump"
       ],
       "solutionQiLeft": 1,
       "previousSolution": [
-        "IF wall THEN jump",
+        "IF ground2 THEN jump",
         "IF pit THEN bigjump"
       ],
-      "previousExpected": "pit",
+      "previousExpected": "timeout",
       "hints": [
-        "Some walls and gaps need a longer jump than others. Look where each Jump would land.",
-        "NOT Ground ahead is true at walls and pits alike. NOT Ground 2 ahead picks out the ones that need a Big Jump.",
-        "IF NOT Ground 2 ahead THEN Big Jump, then IF NOT Ground ahead THEN Jump."
+        "Count the Energy for every wall and gap, then what the orbs give if the runner lands on them.",
+        "Ground 2 ahead sees an orb as ground, behind a wall too. Where it sees no ground, a Big Jump has to clear whatever is in front.",
+        "IF Ground 2 ahead THEN Jump, then IF NOT Ground ahead THEN Big Jump."
       ],
       "deathPit": [
-        "Check where that jump came down: a Jump lands two tiles on, a Big Jump three.",
-        "Walls and gaps both need a card here. Which ones need the Big Jump?"
+        "Check where that jump took off and where it came down.",
+        "A Jump lands two tiles on, a Big Jump three. What is there?"
       ],
       "deathTimeout": [
         "Stuck at a wall. It needs a jump too."
       ],
-      "qiLine": "Out of Energy. Save the Big Jumps for where a Jump can't land, and land on the orbs.",
-      "previousLine": "Your 1-4 cards Jump the second wall into the pit behind it."
+      "qiLine": "Out of Energy. Did the runner land on both orbs?",
+      "previousLine": "Your 1-4 cards have no card for the last wall, the one with a pit behind it."
     },
     {
       "id": "2-0",
