@@ -120,7 +120,7 @@ namespace RuleRunner.App
             cameraFitter = cam.GetComponent<CameraFitter>();
             if (cameraFitter == null) cameraFitter = cam.gameObject.AddComponent<CameraFitter>();
             cameraFitter.headerHeight = GameScreen.HeaderFraction;
-            cameraFitter.viewportHeight = MapViewportHeight(false);
+            cameraFitter.viewportHeight = MapViewportHeight(null);
 
             // The main camera only draws the map strip; this one clears the rest of the screen every frame.
             var bg = new GameObject("Background Camera").AddComponent<Camera>();
@@ -134,11 +134,12 @@ namespace RuleRunner.App
         }
 
         /// <summary>
-        /// Screen fraction left for the map: AND levels have a taller card area, so the map is shorter.
+        /// Screen fraction left for the map: AND levels have a taller card area, so the map is shorter
+        /// (except two-floor AND levels, see GameScreen.BottomPxFor).
         /// The tutorial has no tile legend under the map, so the map takes that strip too.
         /// </summary>
-        static float MapViewportHeight(bool andLevel, bool tutorial = false) =>
-            1f - GameScreen.HeaderFraction - GameScreen.BottomFraction(andLevel) - (tutorial ? 6f : 34f) / 720f;
+        static float MapViewportHeight(LevelDef level, bool tutorial = false) =>
+            1f - GameScreen.HeaderFraction - GameScreen.BottomFraction(level) - (tutorial ? 6f : 34f) / 720f;
 
         void BuildUI()
         {
@@ -262,7 +263,7 @@ namespace RuleRunner.App
             runner.gameObject.SetActive(true);
             map.Build(level);
             runner.FloorY = map.FloorY;
-            cameraFitter.viewportHeight = MapViewportHeight(level.AllowAnd, level.Tutorial);
+            cameraFitter.viewportHeight = MapViewportHeight(level, level.Tutorial);
             // The tutorial's cards ride above the runner, so the ground sits lower to leave them room.
             cameraFitter.groundFromBottom = level.Tutorial ? 0.45f : 1.3f;
             cameraFitter.Fit(level.Map.Length, level.TwoFloors ? MapView.FloorGap : 0f);

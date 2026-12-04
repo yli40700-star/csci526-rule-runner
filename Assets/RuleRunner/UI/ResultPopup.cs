@@ -87,7 +87,7 @@ namespace RuleRunner.UI
         public void Show(RunResult result, LevelDef level, int cardCount, bool hasNextLevel)
         {
             bool won = result.Won;
-            Dock(won, GameScreen.BottomFraction(level.AllowAnd) * 720f);
+            Dock(won, GameScreen.BottomPxFor(level));
             title.text = won ? "LEVEL CLEAR" : "RUN FAILED";
             title.fontSize = won ? 38 : 30;
             title.color = won ? Theme.Hex(0x7de08c) : Theme.Hex(0xff8a8a);

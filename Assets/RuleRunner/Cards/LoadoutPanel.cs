@@ -32,6 +32,7 @@ namespace RuleRunner.Cards
 
         Text loadoutText, qiText, defaultText;
         RectTransform cardRow, pipGrid, qiBlock;
+        ScaledFill rowFit;
         GridLayoutGroup pipLayout;
         OptionPicker picker;
         readonly List<RuleCardView> cards = new List<RuleCardView>();
@@ -53,7 +54,11 @@ namespace RuleRunner.Cards
                 "Text", "", 14, TextAnchor.MiddleLeft, Theme.Dim);
             panel.defaultText = UIKit.Label(head, "Default", "No card fires -> Walk (free)", 14, TextAnchor.MiddleRight, Theme.Faint);
 
-            panel.cardRow = UIKit.Rect(tray.transform, "Row", Vector2.zero, Vector2.one, new Vector2(14, 12), new Vector2(-14, -40));
+            // The row fills this area, drawn smaller when an AND card would not fit (two-floor AND levels, see Setup).
+            var rowArea = UIKit.Rect(tray.transform, "RowArea", Vector2.zero, Vector2.one, new Vector2(14, 12), new Vector2(-14, -40));
+            panel.cardRow = UIKit.Rect(rowArea, "Row", new Vector2(0, 1), new Vector2(0, 1));
+            panel.cardRow.pivot = new Vector2(0, 1);
+            panel.rowFit = panel.cardRow.gameObject.AddComponent<ScaledFill>();
             // Top-aligned, so an AND card grows downward instead of pushing its row up.
             UIKit.HRow(panel.cardRow, 12, null, false, TextAnchor.UpperLeft);
             panel.BuildRunnerPanel(panel.cardRow);
@@ -124,6 +129,10 @@ namespace RuleRunner.Cards
         {
             Level = level;
             Rules = rules;
+            // In AND levels the row must fit an AND card. The tall bottom area of most AND levels already does; the
+            // shorter one of two-floor AND levels (GameScreen.BottomPxFor) makes the whole row smaller.
+            rowFit.FitHeight = level.AllowAnd ? RuleCardView.AndCardSize.y : 0f;
+            rowFit.Apply();
             // The Energy pool only shows once Energy has been taught (the last tutorial level).
             RunnerPanel.gameObject.SetActive(!level.HideQi);
             SetEditable(true);
@@ -375,6 +384,33 @@ namespace RuleRunner.Cards
         {
             for (int i = 0; i < Rules.Count && i < cards.Count; i++)
                 cards[i].SetHits(hits != null && i < hits.Length ? hits[i] : 0);
+        }
+    }
+
+    /// <summary>
+    /// Fills its parent from the top-left corner, drawn smaller when FitHeight is taller than the parent: it scales
+    /// down until FitHeight fits, and its content lays out in the parent's size divided by that scale, so the row
+    /// still uses the full width. The parent's width follows the screen, so this is checked every frame.
+    /// </summary>
+    public class ScaledFill : MonoBehaviour
+    {
+        /// <summary>Height that has to fit, in the row's own units; 0 keeps the row at full size.</summary>
+        public float FitHeight;
+
+        void OnEnable() => Apply();
+        void LateUpdate() => Apply();
+
+        public void Apply()
+        {
+            var rt = (RectTransform)transform;
+            if (!(rt.parent is RectTransform parent)) return;
+            Vector2 size = parent.rect.size;
+            float scale = FitHeight > 0f && size.y > 0f ? Mathf.Min(1f, size.y / FitHeight) : 1f;
+            var local = new Vector3(scale, scale, 1f);
+            if (rt.localScale != local) rt.localScale = local;
+            Vector2 inner = size / scale;
+            if (rt.sizeDelta != inner) rt.sizeDelta = inner;
+            if (rt.anchoredPosition != Vector2.zero) rt.anchoredPosition = Vector2.zero;
         }
     }
 }

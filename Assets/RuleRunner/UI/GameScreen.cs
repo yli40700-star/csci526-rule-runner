@@ -23,8 +23,17 @@ namespace RuleRunner.UI
         const float BottomPx = 300f;
         /// <summary>AND levels: an AND card shows two full-size conditions, so the bottom area grows and the map gets shorter.</summary>
         const float TallBottomPx = 396f;
+        /// <summary>
+        /// Two-floor AND levels (3-4, 3-6): under the tall bottom area their two-floor map came out far smaller than in
+        /// any other level, so the bottom area stays close to the usual height and the card row is drawn smaller
+        /// instead (LoadoutPanel scales it until an AND card fits).
+        /// </summary>
+        const float TwoFloorAndBottomPx = 314f;
         public const float HeaderFraction = HeaderPx / 720f;
-        public static float BottomFraction(bool tall) => (tall ? TallBottomPx : BottomPx) / 720f;
+        /// <summary>Height of the bottom area (loadout, run controls and log) in this level, in reference pixels.</summary>
+        public static float BottomPxFor(LevelDef level) =>
+            level == null || !level.AllowAnd ? BottomPx : level.TwoFloors ? TwoFloorAndBottomPx : TallBottomPx;
+        public static float BottomFraction(LevelDef level) => BottomPxFor(level) / 720f;
         const int MaxLogLines = 250;
         /// <summary>Height of the box with RUN, Reset and the speed buttons.</summary>
         const float ControlsHeight = 112f;
@@ -206,7 +215,7 @@ namespace RuleRunner.UI
         public void Setup(LevelDef level)
         {
             Level = level;
-            SetTall(level.AllowAnd);
+            SetBottom(BottomPxFor(level));
             levelChipText.text = level.Id;
             titleText.text = level.Title;
             hintText.text = level.Hint;
@@ -233,10 +242,9 @@ namespace RuleRunner.UI
             HideFloat();
         }
 
-        /// <summary>Moves the legend, loadout, controls and log up for AND levels, or back to the usual height.</summary>
-        void SetTall(bool tall)
+        /// <summary>Moves the legend, loadout, controls and log to the level's bottom height (BottomPxFor).</summary>
+        void SetBottom(float bottom)
         {
-            float bottom = tall ? TallBottomPx : BottomPx;
             bottomPx = bottom;
             legendRect.offsetMin = new Vector2(16, bottom + 2);
             legendRect.offsetMax = new Vector2(-16, bottom + 28);
