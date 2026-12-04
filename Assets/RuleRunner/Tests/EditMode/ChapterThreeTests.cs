@@ -99,6 +99,40 @@ namespace RuleRunner.Tests
         }
 
         [Test]
+        public void DroppingOntoALowWallLandsOnTopAndWalksOn()
+        {
+            // A low wall is short: the runner lands on it, then walks off the far side.
+            var r = Run("ggpgg", 0, 1, 0, "ggwgf");
+            Assert.AreEqual(Outcome.Win, r.Outcome);
+            Assert.IsTrue(r.Frames[1].Fell);
+            Assert.AreEqual(Outcome.Running, r.Frames[1].Outcome);
+            Assert.AreEqual(2, r.Frames[1].X);
+            Assert.AreEqual(3, r.Frames[2].X);
+        }
+
+        [Test]
+        public void NoHoleOpensOntoAHighWall()
+        {
+            // A high wall reaches the floor above, so a hole over one cannot be fallen through.
+            foreach (var level in LevelDatabase.All.Where(l => l.TwoFloors))
+                for (int x = 0; x < level.Map.Length; x++)
+                    if (level.Map[x] == Vocabulary.Pit || level.Map[x] == Vocabulary.Crumble)
+                        Assert.AreNotEqual(Vocabulary.HighWall, level.Lower[x], level.Id + " tile " + x);
+        }
+
+        [Test]
+        public void NoCardIsReadWhenTheFlagIsNext()
+        {
+            // Next to the flag, NOT Ground 2 ahead sees the edge past it; the runner still just walks in.
+            var run = Simulator.Run("gpgf", 0, 1, 9, Rule.ParseList(new[] { "IF NOT ground2 THEN bigjump", "IF pit THEN jump" }));
+            Assert.IsTrue(run.Won);
+            Assert.IsFalse(run.RanOutOfQi, "no card tried to jump the flag");
+            var last = run.Frames[run.Frames.Count - 1];
+            Assert.AreEqual(-1, last.FiredRule);
+            Assert.AreEqual(-1, last.StarvedRule);
+        }
+
+        [Test]
         public void PitAheadStillSeesAHole()
         {
             // The jump card fires at the hole, so the runner never drops: chapter 3's main trap.
@@ -136,31 +170,57 @@ namespace RuleRunner.Tests
         public void ChapterThreeIsTheLastChapterAndStartsWithTurnAround()
         {
             var ch3 = LevelDatabase.All.Where(l => l.Chapter == 3).Select(l => l.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { "3-1", "3-2", "3-3", "3-4", "3-5", "3-6" }, ch3);
-            Assert.AreEqual("3-6", LevelDatabase.All[LevelDatabase.All.Count - 1].Id);
+            CollectionAssert.AreEqual(new[] { "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-7", "3-8", "3-9" }, ch3);
+            Assert.AreEqual("3-9", LevelDatabase.All[LevelDatabase.All.Count - 1].Id);
             // The old 1-4 Turn Around moved to 3-1; chapter 1 (now five levels) never offers Turn.
             Assert.IsFalse(LevelDatabase.All.Any(l => l.Chapter == 1 && (l.Title == "Turn Around" || l.Actions.Contains(ActionType.Turn))));
             Assert.AreEqual("Turn Around", LevelDatabase.Get("3-1").Title);
-            Assert.AreEqual("Two Floors", LevelDatabase.Get("3-4").Title);
-            Assert.AreEqual("Bridge for Later", LevelDatabase.Get("3-6").Title);
+            Assert.AreEqual("Two Floors", LevelDatabase.Get("3-6").Title);
+            Assert.AreEqual("Bridge for Later", LevelDatabase.Get("3-9").Title);
+        }
+
+        [Test]
+        public void ThreeNewLevelsSitBetweenTheOldSix()
+        {
+            var titles = LevelDatabase.All.Where(l => l.Chapter == 3).Select(l => l.Title).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "Turn Around", "Make Your Own Pit", "Double Back", "Trapdoor", "Up or Down",
+                "Two Floors", "Stay Broke", "Leave One Standing", "Bridge for Later",
+            }, titles);
+        }
+
+        [Test]
+        public void EachLevelsPreviousCardsAreTheLevelBeforeAndFailAsWritten()
+        {
+            var ch3 = LevelDatabase.All.Where(l => l.Chapter == 3).ToList();
+            for (int i = 1; i < ch3.Count; i++)
+            {
+                var l = ch3[i];
+                CollectionAssert.AreEqual(ch3[i - 1].Solution, l.PreviousSolution, l.Id + " previous deck is the level before it");
+                Assert.AreEqual(l.PreviousExpected, Simulator.Run(l, l.PreviousSolution).Outcome, l.Id + " previous deck");
+                var won = Simulator.Run(l, l.Solution);
+                Assert.IsTrue(won.Won, l.Id + " solution");
+                Assert.AreEqual(l.SolutionQiLeft, won.QiLeft, l.Id + " Energy left");
+            }
         }
 
         [Test]
         public void CrackedGroundAndTwoFloorsArriveWithTheirIntroDemos()
         {
             Assert.AreEqual("3-1", LevelDatabase.All.First(l => l.Map.Contains(Vocabulary.Crumble)).Id);
-            Assert.AreEqual("3-3", LevelDatabase.All.First(l => l.TwoFloors).Id);
+            Assert.AreEqual("3-4", LevelDatabase.All.First(l => l.TwoFloors).Id);
             var t31 = LevelDatabase.Get("3-1").Guide.NewItems.Select(d => d.Title).ToList();
             CollectionAssert.AreEqual(new[] { "NEW: CRACKED GROUND" }, t31);   // Turn gets its intro in chapter 2
-            Assert.AreEqual("NEW: TWO FLOORS", LevelDatabase.Get("3-3").Guide.NewItems[0].Title);
-            Assert.IsTrue(LevelDatabase.Get("3-3").Guide.NewItems[0].Lower != null, "the two-floor demo has a lower floor");
+            Assert.AreEqual("NEW: TWO FLOORS", LevelDatabase.Get("3-4").Guide.NewItems[0].Title);
+            Assert.IsTrue(LevelDatabase.Get("3-4").Guide.NewItems[0].Lower != null, "the two-floor demo has a lower floor");
         }
 
         [Test]
         public void OnlyTurnAroundAndTrapdoorOpenWithAnIntroCard()
         {
             var withIntro = LevelDatabase.All.Where(l => l.Chapter == 3 && l.HasIntro).Select(l => l.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { "3-1", "3-3" }, withIntro);
+            CollectionAssert.AreEqual(new[] { "3-1", "3-4" }, withIntro);
         }
 
         [Test]
@@ -178,11 +238,11 @@ namespace RuleRunner.Tests
         }
 
         [TestCase("3-1", 2, 0)]
-        [TestCase("3-2", 6, 0)]
-        [TestCase("3-3", 2, 0)]    // one deck, in either order
+        [TestCase("3-3", 6, 0)]
         [TestCase("3-4", 2, 0)]    // one deck, in either order
-        [TestCase("3-5", 6, 0)]   // one idea: a Turn, a Jump and "NOT Ground 2 -> Big Jump", in the orders and wordings that work
-        [TestCase("3-6", 11, 2)]   // two different ideas; see BridgeForLaterHasTwoWaysDown
+        [TestCase("3-6", 2, 0)]    // one deck, in either order
+        [TestCase("3-8", 6, 0)]   // one idea: a Turn, a Jump and "NOT Ground 2 -> Big Jump", in the orders and wordings that work
+        [TestCase("3-9", 11, 2)]   // two different ideas; see BridgeForLaterHasTwoWaysDown
         public void WinningCombinationCounts(string id, int expected, int maxQiLeft)
         {
             var report = LevelAnalyzer.Analyze(LevelDatabase.Get(id));
@@ -190,27 +250,28 @@ namespace RuleRunner.Tests
             Assert.AreEqual(maxQiLeft, report.MaxQiLeft);
         }
 
-        [TestCase("3-2")]
-        [TestCase("3-4")]
+        [TestCase("3-3")]
         [TestCase("3-6")]
+        [TestCase("3-9")]
         public void NeedsAnd(string id)
         {
             Assert.AreEqual(0, LevelAnalyzer.Analyze(LevelDatabase.Get(id), includeAnd: false).WinningCombinations);
         }
 
         [Test]
-        public void CracksAreWhatBreakThe3_1CardsIn3_2()
+        public void CracksAreWhatBreakTheTurnAroundCardsInDoubleBack()
         {
-            var l = LevelDatabase.Get("3-2");
-            Assert.AreEqual(Outcome.Pit, Simulator.Run(l, l.PreviousSolution).Outcome);
-            var solid = Simulator.Run(l.Map.Replace(Vocabulary.Crumble, Vocabulary.Ground), l.Start, l.Dir, l.Qi, l.PreviousSolution);
-            Assert.AreEqual(Outcome.Win, solid.Outcome, "with solid ground the 3-1 cards would clear 3-2");
+            var l = LevelDatabase.Get("3-3");
+            var turnAround = LevelDatabase.Get("3-1").Solution;
+            Assert.AreEqual(Outcome.Pit, Simulator.Run(l, turnAround).Outcome);
+            var solid = Simulator.Run(l.Map.Replace(Vocabulary.Crumble, Vocabulary.Ground), l.Start, l.Dir, l.Qi, turnAround);
+            Assert.AreEqual(Outcome.Win, solid.Outcome, "with solid ground the Turn Around cards would clear Double Back");
         }
 
-        [TestCase("3-3")]
         [TestCase("3-4")]
-        [TestCase("3-5")]
         [TestCase("3-6")]
+        [TestCase("3-8")]
+        [TestCase("3-9")]
         public void TheWayDownIsTheOnlyWay(string id)
         {
             var l = LevelDatabase.Get(id);
@@ -225,7 +286,7 @@ namespace RuleRunner.Tests
         [Test]
         public void LeaveOneStandingKeepsTheSecondCrackForTheWayBack()
         {
-            var l = LevelDatabase.Get("3-5");
+            var l = LevelDatabase.Get("3-8");
             var r = Simulator.Run(l, l.Solution);
             Assert.AreEqual(Outcome.Win, r.Outcome);
             Assert.AreEqual(0, r.QiLeft, "6 Energy, all of it used: Jump, Big Jump, Turn, Jump");
@@ -239,7 +300,7 @@ namespace RuleRunner.Tests
         [Test]
         public void LeaveOneStandingBreaksTheObviousCards()
         {
-            var l = LevelDatabase.Get("3-5");
+            var l = LevelDatabase.Get("3-8");
             // The 3-4 cards, and "jump the spikes, turn at the wall", both walk over the two cracks.
             Assert.AreEqual(Outcome.Spike, Simulator.Run(l, l.PreviousSolution).Outcome);
             var obvious = Simulator.Run(l, Rule.ParseList(new[] { "IF spike THEN jump", "IF wall THEN turn" }));
@@ -250,7 +311,7 @@ namespace RuleRunner.Tests
         [Test]
         public void LeaveOneStandingNeedsThreeCardsAndNoAnd()
         {
-            var l = LevelDatabase.Get("3-5");
+            var l = LevelDatabase.Get("3-8");
             Assert.IsFalse(l.AllowAnd);
             Assert.AreEqual(0, LevelAnalyzer.Analyze(l, slots: 2).WinningCombinations);
         }
@@ -260,7 +321,7 @@ namespace RuleRunner.Tests
         [Test]
         public void BridgeForLaterHasTwoWaysDown()
         {
-            var l = LevelDatabase.Get("3-6");
+            var l = LevelDatabase.Get("3-9");
 
             // 1) Big Jump over the spike AND the far crack, collect the orbs, come back over the crack you kept.
             var main = Simulator.Run(l, l.Solution);
@@ -285,9 +346,9 @@ namespace RuleRunner.Tests
         [Test]
         public void BridgeForLaterNeedsTheCrackToSurviveTheWayOut()
         {
-            var l = LevelDatabase.Get("3-6");
+            var l = LevelDatabase.Get("3-9");
             // The 3-4 cards (3-6's "previous solution" is now 3-5's, which fails here for a different reason).
-            var landsOnCrack = Simulator.Run(l, LevelDatabase.Get("3-4").Solution);
+            var landsOnCrack = Simulator.Run(l, LevelDatabase.Get("3-6").Solution);
             Assert.AreEqual(Outcome.Spike, landsOnCrack.Outcome);
             Assert.AreEqual(1, landsOnCrack.Frames[landsOnCrack.Frames.Count - 1].Floor, "falls through the far crack onto the spikes below");
         }

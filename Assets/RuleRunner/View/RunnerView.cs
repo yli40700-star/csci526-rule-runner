@@ -18,6 +18,11 @@ namespace RuleRunner.View
         /// <summary>World y of each floor (0 = the level's Map, 1 = Lower); set from MapView.FloorY when a level loads.</summary>
         public System.Func<int, float> FloorY = floor => 0f;
 
+        /// <summary>World y the runner stands at on a tile (x, floor): the floor, or the top of a low wall it dropped onto.</summary>
+        public System.Func<int, int, float> StandY;
+
+        float Y(int x, int floor) => StandY != null ? StandY(x, floor) : FloorY(floor);
+
         void Awake()
         {
             visual = new GameObject("Visual").transform;
@@ -29,7 +34,7 @@ namespace RuleRunner.View
         public void Place(int x, int facing, int floor = 0)
         {
             StopAllCoroutines();
-            transform.position = new Vector3(x, FloorY(floor), 0f);
+            transform.position = new Vector3(x, Y(x, floor), 0f);
             visual.localPosition = Vector3.zero;
             visual.localScale = Vector3.one;
             visual.localRotation = Quaternion.identity;
@@ -48,8 +53,8 @@ namespace RuleRunner.View
         {
             // The move happens on the floor the step started on; a drop to the floor below comes after it.
             float y = FloorY(f.FloorBefore);
-            Vector3 from = new Vector3(f.XBefore, y, 0f);
-            Vector3 to = new Vector3(f.X, y, 0f);
+            Vector3 from = new Vector3(f.XBefore, Y(f.XBefore, f.FloorBefore), 0f);
+            Vector3 to = new Vector3(f.X, f.Fell ? y : Y(f.X, f.FloorBefore), 0f);
             float t = 0f;
             switch (f.Action)
             {
@@ -106,7 +111,7 @@ namespace RuleRunner.View
                     visual.localScale = Vector3.one;
                     break;
             }
-            if (f.Fell) yield return Drop(f.X, y, FloorY(f.Floor), duration * 0.6f);
+            if (f.Fell) yield return Drop(f.X, y, Y(f.X, f.Floor), duration * 0.6f);
             SetDir(f.Dir);
         }
 

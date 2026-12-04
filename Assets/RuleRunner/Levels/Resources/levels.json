@@ -796,6 +796,46 @@
     {
       "id": "3-2",
       "chapter": 3,
+      "title": "Make Your Own Pit",
+      "hint": "Every wall turns you around, even the low one.",
+      "noIntro": true,
+      "map": "HfwcgggH",
+      "start": 4,
+      "dir": 1,
+      "qi": 6,
+      "slots": 2,
+      "conditions": [
+        "ground",
+        "pit",
+        "wall"
+      ],
+      "actions": [
+        "jump",
+        "bigjump",
+        "turn"
+      ],
+      "allowAnd": false,
+      "solution": [
+        "IF wall THEN turn",
+        "IF pit THEN bigjump"
+      ],
+      "solutionQiLeft": 0,
+      "previousSolution": [
+        "IF wall THEN turn",
+        "IF pit THEN jump"
+      ],
+      "previousExpected": "pit",
+      "hints": [
+        "The card that turns you at the far wall also turns you at the low wall. A wall card cannot jump it.",
+        "Cracked ground falls away once you step off it. Then it is a pit, and a card can see a pit.",
+        "IF Wall THEN Turn, and IF Pit THEN Big Jump."
+      ],
+      "concept": "crumble",
+      "previousLine": "Your last cards try to Jump your own pit, but the low wall is where they would land."
+    },
+    {
+      "id": "3-3",
+      "chapter": 3,
       "title": "Double Back",
       "hint": "Two cracked tiles in a row leave a double pit behind you.",
       "map": "fgpgccoooH",
@@ -822,7 +862,7 @@
       "solutionQiLeft": 0,
       "previousSolution": [
         "IF wall THEN turn",
-        "IF pit THEN jump"
+        "IF pit THEN bigjump"
       ],
       "previousExpected": "pit",
       "concept": "crumble",
@@ -840,10 +880,10 @@
         "It keeps walking into the same wall. Something has to change at it."
       ],
       "qiLine": "A Big Jump at every pit costs too much. Save it for the double one you made.",
-      "previousLine": "Your 3-1 cards: two footprints make a pit one Jump cannot clear."
+      "previousLine": "Your last cards spend a Big Jump on every pit, and the Energy runs out before the last one."
     },
     {
-      "id": "3-3",
+      "id": "3-4",
       "chapter": 3,
       "title": "Trapdoor",
       "hint": "The flag is on the floor below. The only way down is a hole you make yourself.",
@@ -891,7 +931,7 @@
         "Upstairs has no flag."
       ],
       "qiLine": "Every Energy counts. Spend it only on what has to be jumped.",
-      "previousLine": "Your 3-2 cards jump every pit, including the way down.",
+      "previousLine": "Your last cards jump every pit, including the way down.",
       "newItems": [
         {
           "title": "NEW: TWO FLOORS",
@@ -909,7 +949,50 @@
       ]
     },
     {
-      "id": "3-4",
+      "id": "3-5",
+      "chapter": 3,
+      "title": "Up or Down",
+      "hint": "The flag is on the floor below. A hole is a way down.",
+      "noIntro": true,
+      "map": "ggopgggpgggH",
+      "start": 0,
+      "dir": 1,
+      "qi": 3,
+      "slots": 2,
+      "conditions": [
+        "ground",
+        "pit",
+        "spike",
+        "wall",
+        "ground2"
+      ],
+      "actions": [
+        "jump",
+        "bigjump",
+        "turn"
+      ],
+      "allowAnd": false,
+      "solution": [
+        "IF pit THEN jump",
+        "IF NOT ground2 THEN jump"
+      ],
+      "solutionQiLeft": 1,
+      "previousSolution": [
+        "IF wall THEN turn",
+        "IF spike THEN jump"
+      ],
+      "previousExpected": "pit",
+      "hints": [
+        "The flag is not on this floor.",
+        "Do you want to cross both holes, or fall into one of them?",
+        "Jump into the first hole: IF NOT Ground 2 ahead THEN Jump, then IF Pit ahead THEN Jump."
+      ],
+      "lower": "ggggpgfgsggH",
+      "concept": "floors",
+      "previousLine": "Your last cards never jump, so after the drop you walk straight into the pit downstairs."
+    },
+    {
+      "id": "3-6",
       "chapter": 3,
       "title": "Two Floors",
       "hint": "Two ways down, and only one lands safely. A hole shows you what is under it.",
@@ -938,10 +1021,10 @@
       ],
       "solutionQiLeft": 0,
       "previousSolution": [
-        "IF wall THEN turn",
-        "IF spike THEN jump"
+        "IF pit THEN jump",
+        "IF NOT ground2 THEN jump"
       ],
-      "previousExpected": "spike",
+      "previousExpected": "timeout",
       "concept": "floors",
       "noIntro": true,
       "hints": [
@@ -960,10 +1043,50 @@
         "It jumped over the only way down."
       ],
       "qiLine": "An AND card costs 1 more each time. Count before you jump.",
-      "previousLine": "Your 3-3 cards never jump a pit, and that hole is over the spikes."
+      "previousLine": "Your last cards spend all the Energy on hops and get stuck at the far wall."
     },
     {
-      "id": "3-5",
+      "id": "3-7",
+      "chapter": 3,
+      "title": "Stay Broke",
+      "hint": "The flag is downstairs, under the second hole. Sometimes Energy is too much.",
+      "noIntro": true,
+      "map": "HgggpogpgggggH",
+      "start": 2,
+      "dir": 1,
+      "qi": 4,
+      "slots": 2,
+      "conditions": [
+        "pit",
+        "spike",
+        "wall"
+      ],
+      "actions": [
+        "jump",
+        "bigjump",
+        "turn"
+      ],
+      "allowAnd": false,
+      "solution": [
+        "IF pit THEN bigjump"
+      ],
+      "solutionQiLeft": 0,
+      "previousSolution": [
+        "IF wall THEN turn",
+        "IF NOT ground AND ground2 THEN jump"
+      ],
+      "previousExpected": "spike",
+      "hints": [
+        "You must fall into the second hole, and no card can tell the two holes apart.",
+        "A card without enough Energy does nothing: you just walk. Reach the second hole too poor to jump it.",
+        "IF Pit THEN Big Jump. It flies over the orb, so you stay poor."
+      ],
+      "lower": "HgggsgggoppgfH",
+      "concept": "floors",
+      "previousLine": "Your last cards clear both holes, so you come back and drop facing the wrong way."
+    },
+    {
+      "id": "3-8",
       "chapter": 3,
       "title": "Leave One Standing",
       "hint": "Two cracked tiles, and you need both: one to land on coming back, one to fall through.",
@@ -992,8 +1115,7 @@
       ],
       "solutionQiLeft": 0,
       "previousSolution": [
-        "IF wall THEN turn",
-        "IF NOT ground AND ground2 THEN jump"
+        "IF pit THEN bigjump"
       ],
       "previousExpected": "spike",
       "concept": "crumble",
@@ -1011,10 +1133,10 @@
         "It keeps walking into the same wall. Something has to change at it."
       ],
       "qiLine": "Out of Energy. The Big Jump costs 3: save it for the one place a Jump cannot do.",
-      "previousLine": "Your 3-4 cards walk over both cracks, so nothing is left to land on coming back."
+      "previousLine": "Your last cards only look for pits, and the first danger here is a spike."
     },
     {
-      "id": "3-6",
+      "id": "3-9",
       "chapter": 3,
       "title": "Bridge for Later",
       "hint": "A cracked tile, a spike, then two more cracks stand between you and the Energy. The flag is downstairs.",

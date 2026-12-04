@@ -89,7 +89,7 @@ namespace RuleRunner.Tests
         {
             // Chapter intro cards look like the tutorial popups: one new thing, a "NEW: ..." title and one short line.
             var withIntro = LevelDatabase.All.Where(l => !l.Tutorial && l.HasIntro).Select(l => l.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-4", "2-2", "3-1", "3-3" }, withIntro);
+            CollectionAssert.AreEqual(new[] { "1-1", "1-2", "1-4", "2-2", "3-1", "3-4" }, withIntro);
             foreach (var id in withIntro)
             {
                 var items = LevelDatabase.Get(id).Guide.NewItems;

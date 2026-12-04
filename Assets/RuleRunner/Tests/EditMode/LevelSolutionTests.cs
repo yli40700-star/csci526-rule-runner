@@ -42,11 +42,14 @@ namespace RuleRunner.Tests
         [TestCase("2-3", "pit")]       // 2-2's cards Jump the wide gap
         [TestCase("2-4", "pit")]
         [TestCase("3-1", "timeout")]   // 2-4's cards
-        [TestCase("3-2", "pit")]
-        [TestCase("3-3", "timeout")]
-        [TestCase("3-4", "spike")]   // 3-3's cards
-        [TestCase("3-5", "spike")]  // 3-4's cards
-        [TestCase("3-6", "spike")]   // 3-5's cards
+        [TestCase("3-2", "pit")]   // Turn Around's cards
+        [TestCase("3-3", "pit")]   // Make Your Own Pit's cards
+        [TestCase("3-4", "timeout")]   // Double Back's cards
+        [TestCase("3-5", "pit")]   // Trapdoor's cards
+        [TestCase("3-6", "timeout")]   // Up or Down's cards
+        [TestCase("3-7", "spike")]   // Two Floors's cards
+        [TestCase("3-8", "spike")]   // Stay Broke's cards
+        [TestCase("3-9", "spike")]   // Leave One Standing's cards
         public void PreviousExpectedMatchesDesignDoc(string id, string expected)
         {
             Assert.AreEqual(Vocabulary.ParseOutcome(expected), LevelDatabase.Get(id).PreviousExpected);
@@ -66,8 +69,11 @@ namespace RuleRunner.Tests
         [TestCase("3-2", 0)]
         [TestCase("3-3", 0)]
         [TestCase("3-4", 0)]
-        [TestCase("3-5", 0)]
-        [TestCase("3-6", 2)]
+        [TestCase("3-5", 1)]
+        [TestCase("3-6", 0)]
+        [TestCase("3-7", 0)]
+        [TestCase("3-8", 0)]
+        [TestCase("3-9", 2)]
         public void SolutionQiMatchesDesignDoc(string id, int qiLeft)
         {
             Assert.AreEqual(qiLeft, LevelDatabase.Get(id).SolutionQiLeft);

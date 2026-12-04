@@ -265,6 +265,7 @@ namespace RuleRunner.App
             runner.gameObject.SetActive(true);
             map.Build(level);
             runner.FloorY = map.FloorY;
+            runner.StandY = map.StandY;
             cameraFitter.viewportHeight = MapViewportHeight(level.AllowAnd, level.Tutorial);
             // The tutorial's cards ride above the runner, so the ground sits lower to leave them room.
             cameraFitter.groundFromBottom = level.Tutorial ? 0.45f : 1.3f;

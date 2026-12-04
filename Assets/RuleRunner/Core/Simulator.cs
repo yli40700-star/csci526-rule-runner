@@ -67,7 +67,10 @@ namespace RuleRunner.Core
                 }
                 else holdRule = -1;
 
-                for (int i = 0; i < rules.Count && !holding; i++)
+                // The flag is reached by walking into it: when it is the next tile, no card is read. (Otherwise a card
+                // that looks two tiles ahead sees the edge past the flag and tries to jump it.)
+                bool flagNext = Cell(cells, x + dir) == Vocabulary.Finish;
+                for (int i = 0; i < rules.Count && !holding && !flagNext; i++)
                 {
                     var rule = rules[i];
                     if (!Holds(cells, rule, x, dir, t)) continue;
@@ -227,8 +230,10 @@ namespace RuleRunner.Core
                 case Vocabulary.Spike: return Outcome.Spike;
                 case Vocabulary.Trap: return Vocabulary.TrapUp(t) ? Outcome.Trap : Outcome.Running;
                 case Vocabulary.Finish: return Outcome.Win;
-                // Only reachable by dropping through a hole onto a wall below it: counts as a fall.
-                case Vocabulary.LowWall:
+                // Only reachable by dropping through a hole onto a wall below it (walking or jumping into a wall is
+                // blocked). A low wall is short: the runner lands on top of it and carries on from there.
+                // A high wall reaches the floor above, so a hole over one is a level design error: it counts as a fall.
+                case Vocabulary.LowWall: return Outcome.Running;
                 case Vocabulary.HighWall: return Outcome.Pit;
                 case Vocabulary.Orb:
                     qi += Vocabulary.OrbQi;

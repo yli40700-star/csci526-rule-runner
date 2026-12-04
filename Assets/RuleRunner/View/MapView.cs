@@ -47,6 +47,14 @@ namespace RuleRunner.View
         /// <summary>World y of a floor's ground line: the upper floor of a two-floor level sits FloorGap up.</summary>
         public float FloorY(int floor) => twoFloors && floor == 0 ? FloorGap : 0f;
 
+        /// <summary>World y the runner stands at on tile x: the floor, or the top of a low wall it dropped onto.</summary>
+        public float StandY(int x, int floor)
+        {
+            string row = floor >= 0 && floor < rows.Length ? rows[floor] : null;
+            bool onLowWall = row != null && x >= 0 && x < row.Length && row[x] == Vocabulary.LowWall;
+            return FloorY(floor) + (onLowWall ? LowWallHeight : 0f);
+        }
+
         static int Key(int floor, int x) => floor * 1000 + x;
 
         public void Build(LevelDef level)
