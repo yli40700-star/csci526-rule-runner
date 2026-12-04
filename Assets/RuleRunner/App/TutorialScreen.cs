@@ -44,7 +44,12 @@ namespace RuleRunner.App
             public string[] Ifs, If2s, Thens, Blink, Hints;
             /// <summary>The cards the Hint button's last step puts in (Apply solution), as the chapters do.</summary>
             public CardData[] Solution;
-            public bool Watch, NotIntro, NotChip, LockIf, Locked, Reorder, NewOrder, NewEnergy, NoBlink, NewAnd, AndChip, NewTiles;
+            public bool Watch, NotIntro, LockIf, Locked, Reorder, NewOrder, NewEnergy, NoBlink, NewAnd, AndChip, NewTiles;
+            /// <summary>
+            /// The NOT button, on both rows of an AND card: shown whenever the level data allows NOT (every lesson after T1),
+            /// as in the chapters, so no lesson can lose it by leaving out a flag. Locked lessons show it fixed, like their IF.
+            /// </summary>
+            public bool NotChip => LevelDatabase.Get(Id)?.AllowNot ?? false;
             /// <summary>The tutorial lessons (T1, T2, T3, T4): quicker steps and a quicker card check (see Ms). Not the title demo or 2-0.</summary>
             public bool Fast;
             /// <summary>Plays only as the title screen's demo; the tutorial itself skips it (no dot, never opened by T1).</summary>
@@ -73,7 +78,7 @@ namespace RuleRunner.App
             // button later). The NOT intro opens with the lesson; after the first fall a "These are NOT Ground!" label points
             // at each danger.
             new Stage { Id = "T2", Map = "ggpggsggpggf", Cards = new[] { Cd("pit", "jump") }, Ifs = BaseIfs, Thens = new[] { "jump" },
-                NotChip = true, NotIntro = true, Fast = true, PulseOpt = "ground", Blink = new[] { "if", "not" },
+                NotIntro = true, Fast = true, PulseOpt = "ground", Blink = new[] { "if", "not" },
                 Hint = "Sometimes there is more than one kind of danger. Maybe we need a different way of thinking.",
                 Solution = new[] { Cd("ground", "jump", true) },
                 Hints = new[] { "Pits and spikes are both NOT Ground.", "Pick Ground ahead for the IF, then tap NOT on the card.",
@@ -81,11 +86,11 @@ namespace RuleRunner.App
             // The old T3 (Big Jump) is gone and the later lessons moved up: Big Jump first shows up here as a ready-made card, and T3 only teaches the order.
             // Both cards are locked; the one thing to do is move the Pit card to the front. T4 then teaches its cost.
             new Stage { Id = "T3", Map = "ggsgsggppggf", Cards = new[] { Cd("ground", "jump", true), Cd("pit", "bigjump") }, Locked = true, Reorder = true, Fast = true,
-                NotChip = true, NewOrder = true, Thens = new[] { "jump", "bigjump" }, Hint = "Order matters.",
+                NewOrder = true, Thens = new[] { "jump", "bigjump" }, Hint = "Order matters.",
                 Solution = new[] { Cd("pit", "bigjump"), Cd("ground", "jump", true) },
                 Hints = new[] { "At the pit, watch the pointer: which card does it stop at?", "The Pit card is never read: card 1 acts first.",
                     "Move the Pit card to the front, so it is read first." } },
-            // T4 teaches Energy and nothing else: one card, its IF fixed (no NOT button), no order to think about. Its Big Jump
+            // T4 teaches Energy and nothing else: one card, its IF and NOT fixed, no order to think about. Its Big Jump
             // spends 3 of the 4 Energy at the first pit and cannot pay at the second; every pit is narrow, and a Jump (1 each)
             // clears all three.
             new Stage { Id = "T4", Map = "ggpggpggpggf", Energy = 4, NewEnergy = true, Fast = true, LockIf = true, NoBlink = true, Ifs = BaseIfs,
@@ -102,10 +107,12 @@ namespace RuleRunner.App
             new Stage { Id = "2-0", Map = "gggpgggppgggpgggf", Energy = 6, AndChip = true,
                 BreakFrom = new[] { CdAnd("pit", "ground2", true, "bigjump"), Cd("pit", "jump") },
                 Cards = new[] { Cd("pit", "bigjump"), Cd("pit", "jump") },
-                Ifs = BaseIfs, If2s = new[] { "ground2", "notground2" }, Thens = new[] { "jump", "bigjump" }, PulseOpt = "notground2",
-                Blink = new[] { "and", "if2" }, Hint = "A Big Jump costs 3. Is every pit that wide?",
+                // The AND row has its own NOT button, as on the chapters' cards: its picker offers Ground 2 tiles ahead, not a
+                // "NOT Ground 2 tiles ahead" option that would turn into a button in 2-1.
+                Ifs = BaseIfs, If2s = new[] { "ground2" }, Thens = new[] { "jump", "bigjump" }, PulseOpt = "ground2",
+                Blink = new[] { "and", "if2", "not2" }, Hint = "A Big Jump costs 3. Is every pit that wide?",
                 Solution = new[] { CdAnd("pit", "ground2", true, "bigjump"), Cd("pit", "jump") },
-                Hints = new[] { "Watch the Energy: it is gone before the last pit.", "Tap + AND on card 1, then pick NOT Ground 2 tiles ahead.",
+                Hints = new[] { "Watch the Energy: it is gone before the last pit.", "Tap + AND on card 1, pick Ground 2 tiles ahead, then tap its NOT.",
                     "IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, then IF Pit ahead THEN Jump." } },
         };
 
@@ -801,7 +808,7 @@ namespace RuleRunner.App
 
         sealed class CardView
         {
-            public RectTransform Root, IfSec, If2Sec, ThenSec, IfDiaArea, If2DiaArea, ThenDiaArea, NotChip, AndChip, Move, BandCost;
+            public RectTransform Root, IfSec, If2Sec, ThenSec, IfDiaArea, If2DiaArea, ThenDiaArea, NotChip, Not2Chip, AndChip, Move, BandCost;
             public CanvasGroup Group;
             public Image Border, Glow, IfBg, If2Bg, ThenBg, IfFrame, If2Frame, ThenFrame, Badge;
             public RectTransform Tick, Cross;
@@ -855,7 +862,7 @@ namespace RuleRunner.App
                 Box(v.Root, "AndR", SecX + SecW / 2 + 32, y + AndRowH / 2, SecW / 2 - 42, 1, CQi.WithAlpha(0.6f));
                 if (!chipOn) Txt(v.Root, "And", SecX, y, SecW, AndRowH, "AND", 12, CQi, TextAnchor.MiddleCenter, true);
                 y += AndRowH;
-                v.If2Sec = Section(v, card, "if2", y, IfH, false, false);
+                v.If2Sec = Section(v, card, "if2", y, IfH, notChip, false);
                 y += IfH;
             }
             Box(v.Root, "Div", 16, y + 3, w - 32, 1, CLine);
@@ -898,7 +905,10 @@ namespace RuleRunner.App
         RectTransform Section(CardView v, CardData card, string kind, float y, float secH, bool notChip, bool badge)
         {
             bool isIf2 = kind == "if2", isIf = kind == "if" || isIf2;
-            string key = isIf2 ? If2Key(card) : isIf ? card.If : card.Then;
+            // The AND row has its own NOT button, like the first row. Without one (the AND intro's picture) its NOT is part
+            // of the condition's key ("notground2").
+            string key = isIf2 ? (notChip ? card.If2 : If2Key(card)) : isIf ? card.If : card.Then;
+            bool neg = isIf2 ? card.Not2 : isIf && card.Not;
             var sec = N(v.Root, isIf2 ? "If2" : isIf ? "If" : "Then", SecX, y, SecW, secH);
             var bg = Img(sec, new Color(1, 1, 1, 0f), 9f);
             var frame = Ring(sec, "Frame", 0, 0, SecW, secH, new Color(1, 1, 1, 0f), 2f);
@@ -910,18 +920,18 @@ namespace RuleRunner.App
                 // A switch, not a label: off is an outlined pill with NOT struck through, on is a filled red pill.
                 // The outline and the fill are the same rounded shape (UIKit.RoundOutline).
                 const float chipW = 46, chipH = 18, radius = chipH / 2;
-                var chip = N(sec, "NotChip", SecW - 8 - chipW, 4, chipW, chipH);
-                Img(chip, card.Not ? CNot : new Color(1, 1, 1, 0f), radius);
-                if (!card.Not) UIKit.RoundOutline(Img(N(chip, "Ring", 0, 0, chipW, chipH), CDim), radius, 1.5f);
-                Txt(chip, "T", 0, 0, chipW, chipH, "NOT", 12, card.Not ? Color.white : CDim, TextAnchor.MiddleCenter, true);
-                if (!card.Not)
+                var chip = N(sec, isIf2 ? "Not2Chip" : "NotChip", SecW - 8 - chipW, 4, chipW, chipH);
+                Img(chip, neg ? CNot : new Color(1, 1, 1, 0f), radius);
+                if (!neg) UIKit.RoundOutline(Img(N(chip, "Ring", 0, 0, chipW, chipH), CDim), radius, 1.5f);
+                Txt(chip, "T", 0, 0, chipW, chipH, "NOT", 12, neg ? Color.white : CDim, TextAnchor.MiddleCenter, true);
+                if (!neg)
                 {
                     var strike = Img(N(chip, "Strike", 0, 0, 32, 1.5f), CDim).rectTransform;
                     strike.pivot = new Vector2(0.5f, 0.5f);
                     strike.anchoredPosition = new Vector2(chipW / 2, -chipH / 2);
                     strike.localRotation = Quaternion.Euler(0, 0, 18);
                 }
-                v.NotChip = chip;
+                if (isIf2) v.Not2Chip = chip; else v.NotChip = chip;
             }
             // The diagram sits where the chapters' card draws its icon (89 x 44, a little above the middle of the section).
             const float svgW = 89, svgH = 44;
@@ -933,12 +943,12 @@ namespace RuleRunner.App
                 Dashed(sec, "Empty", 12, isIf ? 24 : 21, SecW - 24, isIf ? 34 : 32, CFaint);
                 diaRt = N(sec, "Dia", (SecW - svgW) / 2, diaY, svgW, svgH);
             }
-            else diaRt = Diagram(sec, (SecW - svgW) / 2, diaY, svgW, svgH, isIf ? "if" : "then", key, !isIf2 && card.Not);
+            else diaRt = Diagram(sec, (SecW - svgW) / 2, diaY, svgW, svgH, isIf ? "if" : "then", key, isIf2 ? notChip && neg : card.Not);
             if (isIf2) v.If2DiaArea = diaRt; else if (isIf) v.IfDiaArea = diaRt; else v.ThenDiaArea = diaRt;
-            string name = key == null ? "" : isIf2 ? Name[key] : isIf ? CondName(key, card.Not) : Name[key];
+            string name = key == null ? "" : isIf2 ? (notChip ? CondName(key, neg) : Name[key]) : isIf ? CondName(key, card.Not) : Name[key];
             // A negated condition reads in red, like the NOT switch that made it; the action's name is bold.
             // The first condition's name ends 5 above its section (as on the chapters' cards), clear of "+AND" under it.
-            if (isIf) Txt(sec, "Name", 4, secH - (isIf2 ? 20 : 23), SecW - 8, 18, name, 14, !isIf2 && card.Not ? CNotName : CText, TextAnchor.MiddleCenter);
+            if (isIf) Txt(sec, "Name", 4, secH - (isIf2 ? 20 : 23), SecW - 8, 18, name, 14, neg ? CNotName : CText, TextAnchor.MiddleCenter);
             else Txt(sec, "Name", 0, 54, SecW, 18, name, 15, CText, TextAnchor.MiddleCenter, true);
             if (badge)
             {
@@ -1084,6 +1094,12 @@ namespace RuleRunner.App
                 {
                     Btn(v.NotChip, () => ToggleNot(idx));
                     v.NotChip.SetAsLastSibling();
+                }
+                // The AND row can be changed whenever the card can (as its picker above).
+                if (v.Not2Chip != null && !s.Locked)
+                {
+                    Btn(v.Not2Chip, () => ToggleNot2(idx));
+                    v.Not2Chip.SetAsLastSibling();
                 }
                 bigViews.Add(v);
             }
@@ -1546,10 +1562,12 @@ namespace RuleRunner.App
                 var v = bigViews[i];
                 var el = new Dictionary<string, RectTransform>
                 {
-                    { "if", v.IfSec }, { "if2", v.If2Sec }, { "then", v.ThenSec }, { "not", v.NotChip }, { "and", v.AndChip }, { "move", v.Move },
+                    { "if", v.IfSec }, { "if2", v.If2Sec }, { "then", v.ThenSec }, { "not", v.NotChip }, { "not2", v.Not2Chip },
+                    { "and", v.AndChip }, { "move", v.Move },
                 };
                 foreach (var kv in el)
-                    if (kv.Value != null && pulse.Contains(i + ":" + kv.Key)) AddPulse(kv.Value, kv.Key == "not" || kv.Key == "and" ? 7f : 8f);
+                    if (kv.Value != null && pulse.Contains(i + ":" + kv.Key))
+                        AddPulse(kv.Value, kv.Key == "not" || kv.Key == "not2" || kv.Key == "and" ? 7f : 8f);
             }
         }
 
@@ -1666,7 +1684,8 @@ namespace RuleRunner.App
             var card = cards[i];
             pickTitle.text = kind == "if" ? "IF ..." : kind == "if2" ? "AND ..." : "THEN ...";
             UIKit.DestroyChildren(pickerGrid);
-            string cur = kind == "then" ? card.Then : kind == "if2" ? If2Key(card) : card.Not && !s.NotChip ? "not" + card.If : card.If;
+            string cur = kind == "then" ? card.Then : kind == "if2" ? (s.NotChip ? card.If2 : If2Key(card))
+                : card.Not && !s.NotChip ? "not" + card.If : card.If;
             var keys = kind == "if" ? s.Ifs : kind == "if2" ? s.If2s : s.Thens;
             // With Energy, a THEN option shows its price: one pip per Energy and the number in words under them.
             bool hasCost = kind == "then" && s.Energy.HasValue;
@@ -1711,6 +1730,8 @@ namespace RuleRunner.App
             var prev = cards.Select(c => c.Copy()).ToList();
             var c2 = cards[i].Copy();
             if (kind == "then") c2.Then = key;
+            // With a NOT button on the AND row, picking its condition keeps the NOT setting, as on the first row.
+            else if (kind == "if2" && St.NotChip) c2.If2 = key;
             else if (kind == "if2") { c2.Not2 = key.StartsWith("not"); c2.If2 = c2.Not2 ? key.Substring(3) : key; }
             else if (key == "notground") { c2.If = "ground"; c2.Not = true; }
             // With a NOT button on the card, picking a new condition keeps the NOT setting.
@@ -1721,7 +1742,7 @@ namespace RuleRunner.App
             var from = kind == "if" ? bigViews[i].IfDiaArea : kind == "if2" ? bigViews[i].If2DiaArea : bigViews[i].ThenDiaArea;
             var target = kind == "if" ? headViews[i].IfDiaArea : kind == "if2" ? headViews[i].If2DiaArea : headViews[i].ThenDiaArea;
             int my = token;
-            StartCoroutine(Fly(from, kind == "then" ? "then" : "if", kind == "if" ? c2.If : key, kind == "if" && c2.Not, target, () =>
+            StartCoroutine(Fly(from, kind == "then" ? "then" : "if", kind == "if" ? c2.If : key, kind == "if" ? c2.Not : kind == "if2" && c2.Not2, target, () =>
             {
                 if (my != token) return;
                 RenderCards();
@@ -1769,6 +1790,22 @@ namespace RuleRunner.App
             SecState(headViews[i], "if", "lit");
             int my = token;
             StartCoroutine(After(350, () => { if (my == token && i < headViews.Count) SecState(headViews[i], "if", ""); }));
+            StartCoroutine(Loop());
+        }
+
+        /// <summary>The NOT button of card i's AND row (as ToggleNot for the first row).</summary>
+        void ToggleNot2(int i)
+        {
+            if (won || panelOff) return;
+            Used(i + ":not2");
+            StopRun();
+            cards[i] = cards[i].Copy();
+            cards[i].Not2 = !cards[i].Not2;
+            ResetRunner();
+            RenderCards();
+            SecState(headViews[i], "if2", "lit");
+            int my = token;
+            StartCoroutine(After(350, () => { if (my == token && i < headViews.Count) SecState(headViews[i], "if2", ""); }));
             StartCoroutine(Loop());
         }
 

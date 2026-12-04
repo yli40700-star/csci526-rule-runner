@@ -116,7 +116,10 @@ namespace RuleRunner.Tests
             // The orb sits right behind the narrow gap. One Big Jump card clears both gaps but flies over the orb and has
             // nothing left for the wide gap; a Jump lands on the orb but falls short of the wide gap.
             var l = LevelDatabase.Get("1-4");
-            Assert.IsFalse(l.AllowNot, "no NOT here: NOT Ground 2 tiles ahead would take off from the orb a tile early");
+            // NOT is on, as in every level after T1, and opens no other way: NOT Ground 2 tiles ahead takes off from the
+            // orb a tile early and lands in the wide gap.
+            Assert.IsTrue(l.AllowNot);
+            Assert.AreEqual(Outcome.Pit, Simulator.Run(l, Rule.ParseList(new[] { "IF NOT ground2 THEN bigjump", "IF pit THEN jump" })).Outcome);
             var big = Simulator.Run(l, Rule.ParseList(new[] { "IF pit THEN bigjump" }));
             Assert.AreEqual(Outcome.Pit, big.Outcome);
             Assert.IsTrue(big.RanOutOfQi);

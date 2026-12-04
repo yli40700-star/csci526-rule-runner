@@ -65,6 +65,15 @@ namespace RuleRunner.Tests
         }
 
         [Test]
+        public void EveryLevelAfterT1HasTheNotButton()
+        {
+            // Once T2 has taught it, the NOT button stays on every card, in the chapters and in the lessons and guides that
+            // the tutorial screen plays (it reads AllowNot too). Only T1 comes before it.
+            var withoutNot = LevelDatabase.All.Where(l => !l.AllowNot).Select(l => l.Id).ToList();
+            CollectionAssert.AreEqual(new[] { "T1" }, withoutNot);
+        }
+
+        [Test]
         public void LevelWithoutNotNeverOffersANotCard()
         {
             foreach (var level in LevelDatabase.All.Where(l => !l.AllowNot))

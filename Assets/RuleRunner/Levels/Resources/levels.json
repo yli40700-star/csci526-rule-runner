@@ -380,7 +380,6 @@
       "dir": 1,
       "qi": 3,
       "slots": 2,
-      "noNot": true,
       "conditions": [
         "pit",
         "ground2"
@@ -506,7 +505,7 @@
       "previousExpected": "pit",
       "hints": [
         "Watch the Energy: it is gone before the last pit.",
-        "Tap + AND on card 1, then pick NOT Ground 2 tiles ahead.",
+        "Tap + AND on card 1, pick Ground 2 tiles ahead, then tap its NOT.",
         "IF Pit ahead AND NOT Ground 2 tiles ahead THEN Big Jump, then IF Pit ahead THEN Jump."
       ]
     },
