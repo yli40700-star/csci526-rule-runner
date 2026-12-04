@@ -394,14 +394,14 @@ namespace RuleRunner.UI
             nudgeArrow.anchoredPosition = new Vector2(-arrowFromRight, -9f);
         }
 
-        /// <summary>Shows the Hint button with "Hint 2/3" style label, or hides it.</summary>
+        /// <summary>Shows the Hint button with "Hint 2/3" style label ("Apply solution" for the last), or hides it.</summary>
         public void SetHintButton(bool visible, int next, int total)
         {
             hintButton.gameObject.SetActive(visible);
             UIKit.ButtonText(hintButton).text = GuideText.HintLabel(next, total);
         }
 
-        /// <summary>Wide enough for "Show solution" at the button's 16 px.</summary>
+        /// <summary>Wide enough for "Apply solution" at the button's 16 px.</summary>
         public const float HintButtonWidth = 136f;
 
         public void HideFloat()

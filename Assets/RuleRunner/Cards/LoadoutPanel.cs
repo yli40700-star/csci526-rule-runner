@@ -145,6 +145,20 @@ namespace RuleRunner.Cards
             Changed?.Invoke();
         }
 
+        /// <summary>
+        /// Puts copies of the given cards in the slots, in place of the current ones (the Hint button's last step, Apply
+        /// solution). Counts as an edit (Changed), so a failed run is reset as when the player changes a card.
+        /// </summary>
+        public void ApplyRules(IList<Rule> rules)
+        {
+            if (Level == null) return;
+            picker.Hide();
+            Rules.Clear();                                // the same list: the controller keeps it per level
+            foreach (var r in rules) Rules.Add(r.Clone());
+            RebuildCards();
+            Changed?.Invoke();
+        }
+
         public void SetEditable(bool canEdit)
         {
             editable = canEdit;

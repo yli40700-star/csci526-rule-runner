@@ -348,13 +348,26 @@ namespace RuleRunner.App
             int total = level.Guide.Hints.Count;
             fails.TryGetValue(level.Id, out int f);
             hintsShown.TryGetValue(level.Id, out int shown);
-            gameScreen.SetHintButton(f >= FailsBeforeHint && shown < total, shown + 1, total);
+            // Once reached, "Apply solution" stays: the player can put the solution back after changing the cards.
+            gameScreen.SetHintButton(f >= FailsBeforeHint && total > 0, Mathf.Min(shown + 1, total), total);
         }
 
         void ShowNextHint()
         {
             hintsShown.TryGetValue(level.Id, out int shown);
             var hints = level.Guide.Hints;
+            if (hints.Count == 0) return;
+            // The last step puts the solution's cards in the slots instead of a line to copy: a three-card answer was hard
+            // to read in the banner (2-4's was wider than it), and the next run took it away for good.
+            if (shown >= hints.Count - 1 && level.Solution.Count > 0)
+            {
+                if (playback != null) return;             // not while a run plays out
+                hintsShown[level.Id] = hints.Count;
+                loadout.ApplyRules(level.Solution);
+                gameScreen.Log("Solution applied: " + hints[hints.Count - 1], Theme.Gold);
+                UpdateHintButton();
+                return;
+            }
             if (shown >= hints.Count) return;
             gameScreen.ShowBanner(hints[shown]);
             gameScreen.Log("Hint " + (shown + 1) + ": " + hints[shown], Theme.Gold);

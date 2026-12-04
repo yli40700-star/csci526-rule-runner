@@ -33,12 +33,22 @@ namespace RuleRunner.Tests
         }
 
         [Test]
-        public void TheLastHintIsCalledShowSolution()
+        public void TheLastHintIsCalledApplySolution()
         {
             Assert.AreEqual("Hint 1/3", GuideText.HintLabel(1, 3));
             Assert.AreEqual("Hint 2/3", GuideText.HintLabel(2, 3));
-            Assert.AreEqual("Show solution", GuideText.HintLabel(3, 3));
-            Assert.AreEqual("Show solution", GuideText.HintLabel(1, 1), "a level with one hint");
+            Assert.AreEqual("Apply solution", GuideText.HintLabel(3, 3));
+            Assert.AreEqual("Apply solution", GuideText.HintLabel(1, 1), "a level with one hint");
+        }
+
+        [TestCaseSource(nameof(PlayableLevelIds))]
+        public void ApplySolutionPutsInCardsThatClearTheLevel(string id)
+        {
+            // The Hint button's last step puts level.Solution in the slots: it has to fit and to win.
+            var level = LevelDatabase.Get(id);
+            if (level.Guide.Hints.Count == 0) Assert.Pass("no hints");
+            Assert.That(level.Solution.Count, Is.InRange(1, level.Slots), "solution cards fit the slots");
+            Assert.IsTrue(Simulator.Run(level, level.Solution).Won, "solution clears " + id);
         }
 
         [TestCase("1-1")]

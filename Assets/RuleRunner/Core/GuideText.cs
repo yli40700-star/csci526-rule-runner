@@ -70,10 +70,11 @@ namespace RuleRunner.Core
         }
 
         /// <summary>
-        /// The Hint button's label for hint number next (from 1) of total. The last hint gives the whole answer, so it
-        /// says so: playtesters did not know the button would go that far.
+        /// The Hint button's label for hint number next (from 1) of total. The last step gives the whole answer, so it
+        /// says so: playtesters did not know the button would go that far. It puts the solution's cards in the slots, in
+        /// the chapters and in the tutorial.
         /// </summary>
-        public static string HintLabel(int next, int total) => next >= total ? "Show solution" : "Hint " + next + "/" + total;
+        public static string HintLabel(int next, int total) => next >= total ? "Apply solution" : "Hint " + next + "/" + total;
 
         /// <summary>What a looping run is doing ("" when it did not loop).</summary>
         public static string LoopLine(LevelDef level, RunResult result)

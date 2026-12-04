@@ -42,6 +42,8 @@ namespace RuleRunner.App
             public string Id, Map, Hint, NewAction, PulseOpt;
             public CardData[] Cards, BreakFrom;
             public string[] Ifs, If2s, Thens, Blink, Hints;
+            /// <summary>The cards the Hint button's last step puts in (Apply solution), as the chapters do.</summary>
+            public CardData[] Solution;
             public bool Watch, NotIntro, NotChip, LockIf, Locked, Reorder, NewOrder, NewEnergy, NoBlink, NewAnd, AndChip, NewTiles;
             /// <summary>The tutorial lessons (T1, T2, T3, T4): quicker steps and a quicker card check (see Ms). Not the title demo or 2-0.</summary>
             public bool Fast;
@@ -73,12 +75,14 @@ namespace RuleRunner.App
             new Stage { Id = "T2", Map = "ggpggsggpggf", Cards = new[] { Cd("pit", "jump") }, Ifs = BaseIfs, Thens = new[] { "jump" },
                 NotChip = true, NotIntro = true, Fast = true, PulseOpt = "ground", Blink = new[] { "if", "not" },
                 Hint = "Sometimes there is more than one kind of danger. Maybe we need a different way of thinking.",
+                Solution = new[] { Cd("ground", "jump", true) },
                 Hints = new[] { "Pits and spikes are both NOT Ground.", "Pick Ground ahead for the IF, then tap NOT on the card.",
                     "IF NOT Ground ahead THEN Jump." } },
             // The old T3 (Big Jump) is gone and the later lessons moved up: Big Jump first shows up here as a ready-made card, and T3 only teaches the order.
             // Both cards are locked; the one thing to do is move the Pit card to the front. T4 then teaches its cost.
             new Stage { Id = "T3", Map = "ggsgsggppggf", Cards = new[] { Cd("ground", "jump", true), Cd("pit", "bigjump") }, Locked = true, Reorder = true, Fast = true,
                 NotChip = true, NewOrder = true, Thens = new[] { "jump", "bigjump" }, Hint = "Order matters.",
+                Solution = new[] { Cd("pit", "bigjump"), Cd("ground", "jump", true) },
                 Hints = new[] { "At the pit, watch the pointer: which card does it stop at?", "The Pit card is never read: card 1 acts first.",
                     "Move the Pit card to the front, so it is read first." } },
             // T4 teaches Energy and nothing else: one card, its IF fixed (no NOT button), no order to think about. Its Big Jump
@@ -87,6 +91,7 @@ namespace RuleRunner.App
             new Stage { Id = "T4", Map = "ggpggpggpggf", Energy = 4, NewEnergy = true, Fast = true, LockIf = true, NoBlink = true, Ifs = BaseIfs,
                 Thens = new[] { "jump", "bigjump" }, Cards = new[] { Cd("pit", "bigjump") },
                 Hint = "A Big Jump costs 3 Energy, a Jump costs 1. Does every pit need a Big Jump?",
+                Solution = new[] { Cd("pit", "jump") },
                 Hints = new[] { "Watch the Energy: how much does the first jump take, and how much is left at the next pit?",
                     "Every pit here is one tile wide. A Jump clears it for 1 Energy; a Big Jump costs 3.",
                     "Tap THEN on the card and pick Jump." } },
@@ -99,6 +104,7 @@ namespace RuleRunner.App
                 Cards = new[] { Cd("pit", "bigjump"), Cd("pit", "jump") },
                 Ifs = BaseIfs, If2s = new[] { "ground2", "notground2" }, Thens = new[] { "jump", "bigjump" }, PulseOpt = "notground2",
                 Blink = new[] { "and", "if2" }, Hint = "A Big Jump costs 3. Is every pit that wide?",
+                Solution = new[] { CdAnd("pit", "ground2", true, "bigjump"), Cd("pit", "jump") },
                 Hints = new[] { "Watch the Energy: it is gone before the last pit.", "Tap + AND on card 1, then pick NOT Ground 2 ahead.",
                     "IF Pit ahead AND NOT Ground 2 ahead THEN Big Jump, then IF Pit ahead THEN Jump." } },
         };
@@ -1467,10 +1473,32 @@ namespace RuleRunner.App
         {
             var s = St;
             nudge.gameObject.SetActive(false);
+            // The last step puts the solution's cards in, as in the chapters, instead of a line to copy.
+            if (hintsShown >= s.Hints.Length - 1 && s.Solution != null)
+            {
+                hintsShown = s.Hints.Length;
+                ApplySolution(s.Solution);
+                return;
+            }
             ShowBanner(s.Hints[hintsShown++], CGold);
             starveShown = false;
             if (hintsShown >= s.Hints.Length) hintBtn.gameObject.SetActive(false);
             else hintBtnText.text = Core.GuideText.HintLabel(hintsShown + 1, s.Hints.Length);
+        }
+
+        /// <summary>
+        /// Apply solution: the lesson's solution cards replace the player's, as an edit does (the run stops, and the ghost
+        /// runs the new cards at once). Nothing is left to blink. The button stays until the clear hides it.
+        /// </summary>
+        void ApplySolution(CardData[] solution)
+        {
+            if (won || panelOff) return;
+            StopRun();
+            cards = solution.Select(c => c.Copy()).ToList();
+            pulse.Clear();
+            ResetRunner();
+            RenderCards();
+            StartCoroutine(Loop());
         }
 
         void ShowBanner(string text, Color c)
